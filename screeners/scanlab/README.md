@@ -155,11 +155,15 @@ groups (sector, industry, themes) passes. Not mapped: country funds (EWY, KURE),
 above the 200-day SMA.
 
 **Quality.** Current-quarter gross margin >= mean of the latest 12 quarters (incl. current);
-financials use net margin. Fewer than 12 quarters fails.
+financials use net margin. Fewer than 12 quarters fails. Not meaningful, so it fails: TTM revenue
+under $100M, or a current-quarter gross profit (net income for financials) <= 0 (approved 2026-12-09:
+stops tiny-revenue biotechs passing on noise).
 
-Lists: **S** = Stalking (any group above 50d OR up 1m, cap or equal weight; RS >= 70; >= 3% above
-200d; margin within 5% of its average), ranked by strict rules passed; **T** = technical rules;
-**F** = full spec. Recorded: `industry`, `groups` (each group with its status), `adv_usd_20d`.
+Lists (funnel reversed for this scan, approved 2026-12-09; the spec as written is already a
+watch-list-sized result): **T** = technical rules; **F** = full spec; **A** = final short list =
+F + at least one of the stock's passing groups ranks in the top third of the gate table with
+status `broad` or `confirmed` (backed by equal weight) + RS >= 90. The gate table shows each
+group's `rank`. Recorded: `industry`, `groups` (each group with its status), `adv_usd_20d`.
 
 ## Other data sources
 

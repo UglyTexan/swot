@@ -8,14 +8,18 @@
     "min_pct_above_sma200": 0.08,
     "slow_sma": 200,
     "margin_quarters": 12,
-    "s_min_rs_rating": 70.0,
-    "s_min_pct_above_sma200": 0.03,
-    "s_margin_tolerance": 0.05,
+    "min_revenue_ttm": 100000000.0,
+    "a_min_rs_rating": 90.0,
+    "a_top_fraction": 0.3333333333333333,
+    "a_statuses": [
+      "broad",
+      "confirmed"
+    ],
     "adv_window": 20,
     "universe_min_market_cap": 1000000000.0
   },
   "approval": {
     "source": "defaults (nothing approved yet)"
   },
-  "api_calls": 3168
+  "api_calls": 410
 }

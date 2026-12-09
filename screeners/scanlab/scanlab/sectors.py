@@ -6,6 +6,7 @@ cap-weight SPDR (benchmarked to SPY). Comparing the two exposes mega-cap skew.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -87,6 +88,8 @@ class SectorGate:
                  holdings: Mapping[str, set[str]] | None = None) -> None:
         self.groups = groups
         self.basis = basis
+        ordered = sorted(groups, key=lambda g: g.rank_score)
+        self._rank_pos = {g.spec.name: i for i, g in enumerate(ordered)}
         self._by_symbol: dict[str, list[GroupState]] = {}
         for g in groups:
             members = set().union(*((holdings or {}).get(e, set()) for e in g.spec.holdings))
@@ -126,11 +129,20 @@ class SectorGate:
         loose = [g.spec.name for g in gs if g.loose]
         return bool(strict), bool(loose), ",".join(strict or loose)
 
+    def in_top(self, group: GroupState, fraction: float) -> bool:
+        return self._rank_pos[group.spec.name] < math.ceil(len(self.groups) * fraction)
+
+    def leaders(self, symbol: str, sector: str | None, industry: str | None,
+                fraction: float, statuses: tuple[str, ...]) -> list[str]:
+        """The stock's groups that pass the gate, rank in the top `fraction`, and have a listed status."""
+        return [g.spec.name for g in self.groups_for(symbol, sector, industry)
+                if g.strict(self.basis) and g.status in statuses and self.in_top(g, fraction)]
+
     # ------------------------------------------------------------- reporting
     def records(self) -> list[dict]:
         rows = []
         for g in sorted(self.groups, key=lambda g: g.rank_score):
-            row = {"group": g.spec.name, "rank_score": round(g.rank_score, 3), "status": g.status,
+            row = {"group": g.spec.name, "rank": self._rank_pos[g.spec.name] + 1, "rank_score": round(g.rank_score, 3), "status": g.status,
                    "qualifies": g.strict(self.basis), "ew_minus_cw_1m": g.ew_minus_cw_1m}
             for tag, e in (("ew", g.ew), ("cw", g.cw)):
                 row.update({f"{tag}_etf": e.symbol if e else None,
@@ -145,7 +157,7 @@ class SectorGate:
         pct = [c for c in f.columns if c.startswith(("ew_", "cw_")) and not c.endswith("_etf")] + ["ew_minus_cw_1m"]
         for c in set(pct):
             f[c] = f[c].map(lambda v: "" if v is None or pd.isna(v) else f"{v:+.1%}")
-        cols = ["group", "qualifies", "status", "ew_etf", "ew_ret_1m", "ew_rel_1m", "ew_rel_3m", "ew_vs_sma50",
+        cols = ["rank", "group", "qualifies", "status", "ew_etf", "ew_ret_1m", "ew_rel_1m", "ew_rel_3m", "ew_vs_sma50",
                 "cw_etf", "cw_ret_1m", "cw_rel_1m", "cw_vs_sma50", "ew_minus_cw_1m"]
         n = int(f["qualifies"].sum())
         return (f"SECTOR GATE (basis: {self.basis}; equal weight vs RSP, cap weight vs SPY; "

@@ -41,6 +41,7 @@
   "sector_gate": [
     {
       "group": "Cybersecurity",
+      "rank": 1,
       "rank_score": 0.02,
       "status": "pass",
       "qualifies": true,
@@ -58,6 +59,7 @@
     },
     {
       "group": "Cloud Software",
+      "rank": 2,
       "rank_score": 0.05,
       "status": "pass",
       "qualifies": true,
@@ -75,6 +77,7 @@
     },
     {
       "group": "Leisure & Travel",
+      "rank": 3,
       "rank_score": 0.12,
       "status": "pass",
       "qualifies": true,
@@ -92,6 +95,7 @@
     },
     {
       "group": "Defense Tech",
+      "rank": 4,
       "rank_score": 0.12,
       "status": "pass",
       "qualifies": true,
@@ -109,6 +113,7 @@
     },
     {
       "group": "Water",
+      "rank": 5,
       "rank_score": 0.13,
       "status": "pass",
       "qualifies": true,
@@ -126,6 +131,7 @@
     },
     {
       "group": "Large Pharma",
+      "rank": 6,
       "rank_score": 0.16,
       "status": "pass",
       "qualifies": true,
@@ -143,6 +149,7 @@
     },
     {
       "group": "Global Shipping",
+      "rank": 7,
       "rank_score": 0.16,
       "status": "pass",
       "qualifies": true,
@@ -160,6 +167,7 @@
     },
     {
       "group": "Communication Services",
+      "rank": 8,
       "rank_score": 0.19,
       "status": "confirmed",
       "qualifies": true,
@@ -177,6 +185,7 @@
     },
     {
       "group": "E-Sports & Gaming",
+      "rank": 9,
       "rank_score": 0.2,
       "status": "pass",
       "qualifies": true,
@@ -194,6 +203,7 @@
     },
     {
       "group": "Software",
+      "rank": 10,
       "rank_score": 0.22,
       "status": "broad",
       "qualifies": true,
@@ -211,6 +221,7 @@
     },
     {
       "group": "Dynamic Biotech",
+      "rank": 11,
       "rank_score": 0.22,
       "status": "pass",
       "qualifies": true,
@@ -228,6 +239,7 @@
     },
     {
       "group": "US Infrastructure",
+      "rank": 12,
       "rank_score": 0.27,
       "status": "fail",
       "qualifies": false,
@@ -245,6 +257,7 @@
     },
     {
       "group": "Internet",
+      "rank": 13,
       "rank_score": 0.34,
       "status": "fail",
       "qualifies": false,
@@ -262,6 +275,7 @@
     },
     {
       "group": "Consumer Staples",
+      "rank": 14,
       "rank_score": 0.34,
       "status": "confirmed",
       "qualifies": true,
@@ -279,6 +293,7 @@
     },
     {
       "group": "Industrials",
+      "rank": 15,
       "rank_score": 0.37,
       "status": "broad",
       "qualifies": true,
@@ -296,6 +311,7 @@
     },
     {
       "group": "Digital Infrastructure",
+      "rank": 16,
       "rank_score": 0.38,
       "status": "fail",
       "qualifies": false,
@@ -313,6 +329,7 @@
     },
     {
       "group": "Health Care",
+      "rank": 17,
       "rank_score": 0.39,
       "status": "megacap",
       "qualifies": false,
@@ -330,6 +347,7 @@
     },
     {
       "group": "Telecom",
+      "rank": 18,
       "rank_score": 0.43,
       "status": "megacap",
       "qualifies": false,
@@ -347,6 +365,7 @@
     },
     {
       "group": "Health Devices",
+      "rank": 19,
       "rank_score": 0.43,
       "status": "broad",
       "qualifies": true,
@@ -364,6 +383,7 @@
     },
     {
       "group": "Biotech",
+      "rank": 20,
       "rank_score": 0.43,
       "status": "confirmed",
       "qualifies": true,
@@ -381,6 +401,7 @@
     },
     {
       "group": "Utilities",
+      "rank": 21,
       "rank_score": 0.45,
       "status": "confirmed",
       "qualifies": true,
@@ -398,6 +419,7 @@
     },
     {
       "group": "Insurance",
+      "rank": 22,
       "rank_score": 0.46,
       "status": "fail",
       "qualifies": false,
@@ -415,6 +437,7 @@
     },
     {
       "group": "Genomics",
+      "rank": 23,
       "rank_score": 0.46,
       "status": "fail",
       "qualifies": false,
@@ -432,6 +455,7 @@
     },
     {
       "group": "Health Services",
+      "rank": 24,
       "rank_score": 0.49,
       "status": "fail",
       "qualifies": false,
@@ -449,6 +473,7 @@
     },
     {
       "group": "Consumer Discretionary",
+      "rank": 25,
       "rank_score": 0.51,
       "status": "fail",
       "qualifies": false,
@@ -466,6 +491,7 @@
     },
     {
       "group": "Technology",
+      "rank": 26,
       "rank_score": 0.53,
       "status": "fail",
       "qualifies": false,
@@ -483,6 +509,7 @@
     },
     {
       "group": "Energy",
+      "rank": 27,
       "rank_score": 0.54,
       "status": "fail",
       "qualifies": false,
@@ -500,6 +527,7 @@
     },
     {
       "group": "Aerospace & Defense",
+      "rank": 28,
       "rank_score": 0.54,
       "status": "confirmed",
       "qualifies": true,
@@ -517,6 +545,7 @@
     },
     {
       "group": "Energy MLPs / Midstream",
+      "rank": 29,
       "rank_score": 0.54,
       "status": "fail",
       "qualifies": false,
@@ -534,6 +563,7 @@
     },
     {
       "group": "Real Estate",
+      "rank": 30,
       "rank_score": 0.56,
       "status": "megacap",
       "qualifies": false,
@@ -551,6 +581,7 @@
     },
     {
       "group": "Homebuilders",
+      "rank": 31,
       "rank_score": 0.56,
       "status": "fail",
       "qualifies": false,
@@ -568,6 +599,7 @@
     },
     {
       "group": "Transports",
+      "rank": 32,
       "rank_score": 0.59,
       "status": "fail",
       "qualifies": false,
@@ -585,6 +617,7 @@
     },
     {
       "group": "Financials",
+      "rank": 33,
       "rank_score": 0.6,
       "status": "fail",
       "qualifies": false,
@@ -602,6 +635,7 @@
     },
     {
       "group": "Steel",
+      "rank": 34,
       "rank_score": 0.62,
       "status": "fail",
       "qualifies": false,
@@ -619,6 +653,7 @@
     },
     {
       "group": "Retail",
+      "rank": 35,
       "rank_score": 0.63,
       "status": "fail",
       "qualifies": false,
@@ -636,6 +671,7 @@
     },
     {
       "group": "Materials",
+      "rank": 36,
       "rank_score": 0.65,
       "status": "fail",
       "qualifies": false,
@@ -653,6 +689,7 @@
     },
     {
       "group": "Oil Services",
+      "rank": 37,
       "rank_score": 0.65,
       "status": "fail",
       "qualifies": false,
@@ -670,6 +707,7 @@
     },
     {
       "group": "Gaming & Casinos",
+      "rank": 38,
       "rank_score": 0.67,
       "status": "fail",
       "qualifies": false,
@@ -687,6 +725,7 @@
     },
     {
       "group": "Social Media",
+      "rank": 39,
       "rank_score": 0.7,
       "status": "fail",
       "qualifies": false,
@@ -704,6 +743,7 @@
     },
     {
       "group": "Capital Markets",
+      "rank": 40,
       "rank_score": 0.77,
       "status": "fail",
       "qualifies": false,
@@ -721,6 +761,7 @@
     },
     {
       "group": "Oil & Gas E&P",
+      "rank": 41,
       "rank_score": 0.8,
       "status": "fail",
       "qualifies": false,
@@ -738,6 +779,7 @@
     },
     {
       "group": "Gold Miners",
+      "rank": 42,
       "rank_score": 0.83,
       "status": "fail",
       "qualifies": false,
@@ -755,6 +797,7 @@
     },
     {
       "group": "Semiconductors",
+      "rank": 43,
       "rank_score": 0.88,
       "status": "fail",
       "qualifies": false,
@@ -772,6 +815,7 @@
     },
     {
       "group": "Regional Banks",
+      "rank": 44,
       "rank_score": 0.89,
       "status": "fail",
       "qualifies": false,
@@ -789,6 +833,7 @@
     },
     {
       "group": "Junior Gold Miners",
+      "rank": 45,
       "rank_score": 0.9,
       "status": "fail",
       "qualifies": false,
@@ -806,6 +851,7 @@
     },
     {
       "group": "Silver Miners",
+      "rank": 46,
       "rank_score": 0.91,
       "status": "fail",
       "qualifies": false,
@@ -823,6 +869,7 @@
     },
     {
       "group": "Solar",
+      "rank": 47,
       "rank_score": 0.93,
       "status": "fail",
       "qualifies": false,
@@ -840,6 +887,7 @@
     },
     {
       "group": "Metals & Mining",
+      "rank": 48,
       "rank_score": 0.94,
       "status": "fail",
       "qualifies": false,
@@ -857,6 +905,7 @@
     },
     {
       "group": "Junior Silver Miners",
+      "rank": 49,
       "rank_score": 0.95,
       "status": "fail",
       "qualifies": false,
@@ -874,6 +923,7 @@
     },
     {
       "group": "Copper Miners",
+      "rank": 50,
       "rank_score": 0.98,
       "status": "fail",
       "qualifies": false,
