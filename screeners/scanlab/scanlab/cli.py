@@ -135,7 +135,8 @@ def cmd_run(app: App, args) -> int:
 
 
 def _print_lists(out, frame: pd.DataFrame, estimate_history_days: int) -> None:
-    base = ["symbol", "close", "rs_rating", "rs_10d_vs_SPY", "rs_20d_vs_SPY", "days_since_pocket_pivot"]
+    base = ["symbol", "close", "rs_rating", "rs_10d_vs_SPY", "rs_20d_vs_SPY", "days_since_pocket_pivot",
+            "possible_pending_deal"]
     errors = int(frame["error"].notna().sum())
     print(f"\n{len(frame)} screened, {errors} skipped for missing data")
     for name, spec in out.lists.items():
@@ -145,7 +146,12 @@ def _print_lists(out, frame: pd.DataFrame, estimate_history_days: int) -> None:
         print(f"\nLIST {name} - {spec.description}: {len(members)} names{note}")
         if len(members):
             cols = [c for c in base + list(spec.all) if c in members]
-            print(members[cols].sort_values("rs_rating", ascending=False).round(3).to_string(index=False))
+            order = ["rs_rating"]
+            if spec.rank_by_list:
+                strict = [f"{c}_ok" for c in out.lists[spec.rank_by_list].all if f"{c}_ok" in members]
+                members = members.assign(strict_passed=members[strict].fillna(False).astype(bool).sum(axis=1))
+                cols, order = ["strict_passed"] + cols, ["strict_passed", "rs_rating"]
+            print(members[cols].sort_values(order, ascending=False).round(3).to_string(index=False))
 
 
 def cmd_evaluate(app: App, args) -> int:

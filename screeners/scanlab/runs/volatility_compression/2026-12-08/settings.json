@@ -13,6 +13,17 @@
     "min_roic": 0.15,
     "max_tax_rate": 0.5,
     "surprise_quarters": 4,
+    "s_max_natr_pct": 3.0,
+    "s_max_hv_ratio": 0.75,
+    "s_id_nr4_sessions": 3,
+    "s_min_retracement": 0.15,
+    "s_max_retracement": 0.6,
+    "s_require_above_sma200": true,
+    "s_min_roic": 0.1,
+    "s_min_beats": 3,
+    "deal_range_window": 20,
+    "deal_max_range": 0.025,
+    "deal_max_natr_pct": 0.8,
     "fast_sma": 50,
     "slow_sma": 200,
     "sma_slope_lookback": 20,
@@ -22,5 +33,5 @@
   "approval": {
     "source": "defaults (nothing approved yet)"
   },
-  "api_calls": 292
+  "api_calls": 629
 }

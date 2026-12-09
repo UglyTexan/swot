@@ -32,6 +32,21 @@ class VolatilityCompressionSettings:
     max_tax_rate: float = 0.50             # effective tax rate clamp
     surprise_quarters: int = 4             # each of the last 4 reported: actual EPS > estimate
 
+    # --- Stalking list S (wide funnel stage; added 2026-12-09 at user request) ----
+    s_max_natr_pct: float = 3.0
+    s_max_hv_ratio: float = 0.75
+    s_id_nr4_sessions: int = 3             # inside day or NR4 on any of the last 3 sessions
+    s_min_retracement: float = 0.15        # 15% < x < 60% (the spec's 60% outer bound)
+    s_max_retracement: float = 0.60
+    s_require_above_sma200: bool = True    # the concept's "broader uptrend"
+    s_min_roic: float = 0.10
+    s_min_beats: int = 3                   # of the last 4 reported quarters
+
+    # --- Pending-deal flag (recorded, never filtered) ---------------------------
+    deal_range_window: int = 20            # close range over 20 sessions ...
+    deal_max_range: float = 0.025          # ... under 2.5%
+    deal_max_natr_pct: float = 0.8         # ... with NATR under 0.8%
+
     # --- Recorded only (#2) -------------------------------------------------------
     fast_sma: int = 50
     slow_sma: int = 200

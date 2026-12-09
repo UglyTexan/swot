@@ -128,3 +128,28 @@ def test_record_has_trend_context():
     rec = SCAN.record(coil_bars(), CTX)
     for k in ("pct_above_sma50", "sma50_rising", "pct_above_sma200", "sma200_rising", "adv_usd_20d", "inside_day", "nr4"):
         assert k in rec and rec[k] is not None
+
+
+def test_stalking_list_is_wider_than_strict():
+    # deep-ish pullback (~50%) fails the strict 20-45% band but sits inside the 15-60% stalking band
+    r = by_name(SCAN.technical(coil_bars(pullback=-0.012), CTX))
+    assert not r["retracement_20_45"].passed
+    assert r["s_retracement_15_60"].passed, r["s_retracement_15_60"].describe()
+
+
+def test_stalking_fundamentals_accept_three_beats():
+    r = fundamentals([beat(1.1, 1.0)] * 3 + [beat(0.9, 1.0)])
+    assert r["s_eps_beats"].passed and not r["eps_surprise_streak_4q"].passed
+
+
+def test_pending_deal_flag():
+    f = coil_bars().frame.copy()
+    f["close"] = 32.2
+    f["high"], f["low"] = 32.25, 32.15
+    assert SCAN.record(PriceBars("D", f), CTX)["possible_pending_deal"] == 1.0
+    assert SCAN.record(coil_bars(), CTX)["possible_pending_deal"] == 0.0
+
+
+def test_list_order_and_ranking():
+    lists = SCAN.lists()
+    assert list(lists) == ["S", "T", "F"] and lists["S"].rank_by_list == "F"

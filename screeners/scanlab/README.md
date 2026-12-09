@@ -97,7 +97,24 @@ completed session.
 | ROIC (#7) | TTM operating income x (1 - tax rate) / (total debt + equity - cash); tax rate = TTM tax / TTM pretax, clamped 0-50%; non-positive invested capital fails |
 | Surprise streak (#8) | each of the last 4 reported quarters: actual EPS strictly above estimate; a match or missing estimate fails |
 
-Lists (#1): **T** = technical rules; **F** = T + ROIC + streak (the scan as written). No trend filter
+Lists (#1): **S** = Stalking (wide funnel, added 2026-12-09 at user request); **T** = technical rules;
+**F** = T + ROIC + streak (the scan as written). T and F are unchanged.
+
+Stalking list S, for visual review and a watch list. Members are sorted by `strict_passed` (how
+many of F's 6 rules they also pass), then RS:
+
+| S rule | Strict rule |
+|---|---|
+| NATR < 3.0% | < 2.2% |
+| HV6/HV100 < 0.75 | < 0.55 |
+| ID or NR4 on any of the last 3 sessions | today only |
+| retracement 15-60% (the spec's outer bound) | 20-45% |
+| close > 200-day SMA (the concept's "broader uptrend") | not in the parameters |
+| ROIC >= 10% | >= 15% |
+| >= 3 EPS beats in the last 4 quarters | 4 of 4 |
+
+`possible_pending_deal` (recorded, never filtered) flags a 20-session close range under 2.5% with
+NATR under 0.8%: the pinned price of a pending cash takeover, which mimics a volatility coil. No trend filter
 is in the parameters (#2), so trend context is recorded instead: `pct_above_sma50/200`,
 `sma50_rising`, `sma200_rising`, plus `adv_usd_20d`, `inside_day`, `nr4`. Universe as scan #1, no
 liquidity floor (#9). Surprise history comes from FMP `earnings` (one call per technical passer).

@@ -19,6 +19,7 @@ class ListSpec:
     description: str
     technical: tuple[str, ...]
     fundamental: tuple[str, ...] = ()
+    rank_by_list: str | None = None  # sort members by how many of that list's rules they pass
 
     @property
     def all(self) -> tuple[str, ...]:
