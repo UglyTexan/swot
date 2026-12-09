@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import threading
 from collections.abc import Mapping, Sequence
@@ -10,11 +11,11 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from scanlab import relative_strength
+from scanlab import relative_strength, sectors
 from scanlab.models import ScreenResult
 from scanlab.earnings import EarningsCalendar
 from scanlab.fundamental_data import FundamentalData
-from scanlab.ports import DataUnavailable, EarningsHistorySource, FundamentalsSource, PriceSource, RevisionSource, SourceUnauthorized
+from scanlab.ports import DataUnavailable, EarningsHistorySource, EtfHoldingsSource, FundamentalsSource, PriceSource, RevisionSource, SourceUnauthorized
 from scanlab.scans.base import ListSpec, Scan, ScanContext
 
 log = logging.getLogger(__name__)
@@ -44,6 +45,8 @@ class ScanRunner:
                  earnings: EarningsCalendar | None = None,
                  earnings_history: EarningsHistorySource | None = None,
                  sectors: Mapping[str, str] | None = None,
+                 industries: Mapping[str, str] | None = None,
+                 holdings: EtfHoldingsSource | None = None,
                  benchmarks: Sequence[str] = ("SPY", "QQQ"), max_workers: int = 8,
                  progress_every: int = 250) -> None:
         self._prices = prices
@@ -52,6 +55,8 @@ class ScanRunner:
         self._earnings = earnings
         self._earnings_history = earnings_history
         self._sectors = dict(sectors or {})
+        self._industries = dict(industries or {})
+        self._holdings = holdings
         self._benchmarks = tuple(benchmarks)
         self._workers = max_workers
         self._progress_every = progress_every
@@ -63,8 +68,43 @@ class ScanRunner:
         ctx = ScanContext(relative_strength.benchmark_returns(closes, relative_strength.RECORDED_WINDOWS))
         return ctx, bars[self._benchmarks[0]].as_of
 
+    def _enrich(self, scan: Scan, ctx: ScanContext, symbols: Sequence[str], sessions: int) -> ScanContext:
+        """Context only some scans need: profiles always; RS ratings and a sector gate on request."""
+        profiles = {s: (self._sectors.get(s), self._industries.get(s)) for s in symbols}
+        ratings: dict[str, float | None] = {}
+        if getattr(scan, "needs_rs_rating", False):
+            def score(sym: str) -> tuple[str, float | None]:
+                try:
+                    return sym, relative_strength.performance_score(self._prices.daily_bars(sym, sessions).close)
+                except SourceUnauthorized:
+                    raise
+                except Exception:
+                    return sym, None
+            with ThreadPoolExecutor(max_workers=self._workers) as pool:
+                ratings = relative_strength.ratings(dict(pool.map(score, symbols)))
+        gate = None
+        if hasattr(scan, "group_specs"):
+            specs = scan.group_specs()
+            closes = {}
+            for etf in sectors.specs_etfs(specs):
+                try:
+                    closes[etf] = self._prices.daily_bars(etf, 130).close
+                except DataUnavailable as exc:
+                    log.warning("sector gate: %s unavailable: %s", etf, exc)
+            members = {}
+            for etf in sectors.specs_holdings(specs) if self._holdings else ():
+                try:
+                    members[etf] = self._holdings.holdings(etf)
+                except SourceUnauthorized:
+                    raise
+                except Exception as exc:
+                    log.warning("sector gate: holdings of %s unavailable: %s", etf, exc)
+            gate = scan.build_gate(closes, members)
+        return dataclasses.replace(ctx, profiles=profiles, rs_ratings=ratings, sector_gate=gate)
+
     def run(self, scan: Scan, symbols: Sequence[str], full_report: bool = False) -> RunOutput:
         ctx, as_of = self.context()
+        ctx = self._enrich(scan, ctx, symbols, max(scan.bars_required, RS_HISTORY, FETCH_SESSIONS))
         timing = self._earnings.timing(as_of) if self._earnings else None
         lists = scan.lists()
         sessions = max(scan.bars_required, RS_HISTORY, FETCH_SESSIONS)

@@ -130,3 +130,15 @@ def retracement(frame: pd.DataFrame, swing_lookback: int, impulse_lookback: int)
     leg = high[pos] - imp_low
     frac = float((high[pos] - close[-1]) / leg) if leg > 0 else None
     return Retracement(frac, n - 1 - pos, float(high[pos]), imp_low)
+
+
+def margin_stability(quarters: Sequence[Quarter], numerator: str, n: int = 12) -> tuple[float, float] | None:
+    """(current-quarter margin, mean margin over the latest n quarters incl. current).
+
+    None when fewer than n quarters, a missing numerator, or non-positive revenue.
+    """
+    q = quarters[:n]
+    if len(q) < n or any(getattr(x, numerator) is None or x.revenue <= 0 for x in q):
+        return None
+    margins = [getattr(x, numerator) / x.revenue for x in q]
+    return margins[0], sum(margins) / n

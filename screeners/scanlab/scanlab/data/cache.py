@@ -38,7 +38,7 @@ class CachedPriceSource:
 
 
 class CachedFundamentalsSource:
-    SCHEMA = 2  # 2 = adds pretax income, income tax, cash (ROIC inputs)
+    SCHEMA = 3  # 2 = ROIC inputs (pretax income, tax, cash); 3 = gross profit, 12 quarters
 
     def __init__(self, inner: FundamentalsSource, path: Path, ttl_days: int = 7) -> None:
         self._inner = inner

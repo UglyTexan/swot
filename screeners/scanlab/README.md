@@ -128,6 +128,39 @@ is in the parameters (#2), so trend context is recorded instead: `pct_above_sma5
 `sma50_rising`, `sma200_rising`, plus `adv_usd_20d`, `inside_day`, `nr4`. Universe as scan #1, no
 liquidity floor (#9). Surprise history comes from FMP `earnings` (one call per technical passer).
 
+## Scan #4: sector_rotation (Equal-Weight vs Cap-Weight Sector Rotation Drill-Down)
+
+Built with the 10 interpretations approved 2026-12-09 and **equal weight as the primary gate**
+(user direction: equal-weight groups matter more than the cap-weighted SPDRs).
+
+**Sector gate.** 52 groups in `scans/sector_rotation/groups.py`:
+- 11 GICS sectors: Invesco equal-weight ETF (RSPT, RSPH, ... vs RSP) + cap-weight SPDR (XLK, XLV, ... vs SPY);
+- industries mapped by FMP industry: SPDR S&P industry ETFs (modified equal weight: XSD, XSW,
+  XBI, XHE, XHS, KRE, KCE, KIE, XAR, XTN, XHB, XRT, XME, XOP, XES, XTL) plus cap-weight/theme
+  ETFs from the user's list (SMH, IGV, FDN, IYZ, ESPO, IBB, IHI, PPH, ITA, BOAT, ITB, PEJ, BETZ,
+  SLX, COPX, GDX, SIL, OIH, AMLP, TAN);
+- themes with no FMP industry, mapped by current ETF holdings: CIBR+BUG, WCLD+CLOU, SOCL, IDGT,
+  SHLD, PAVE, ARKG, PBE, PHO, GDXJ, SILJ.
+
+An ETF passes when it is above its 50-day SMA AND its 1-month (21-session) return is positive.
+With `gate_basis = "ew"` the equal-weight ETF decides for groups that have one; others use their
+only ETF. Status per group: `confirmed` (both pass), `broad` (EW passes, CW fails: strength under
+the mega-caps), `megacap` (CW only), `fail`. Groups are ranked by the mean percentile of 1- and
+3-month performance relative to RSP (equal weight) or SPY (cap weight). The table prints with
+each run and is saved in `briefing.json` under `sector_gate`. A stock qualifies if any of its
+groups (sector, industry, themes) passes. Not mapped: country funds (EWY, KURE), commodity funds
+(UNG), FFTY, and broad multi-sector funds (IGF, GNR, GUNR).
+
+**Constituents.** RS rating >= 85 (ranked within our universe before screening), close >= 8%
+above the 200-day SMA.
+
+**Quality.** Current-quarter gross margin >= mean of the latest 12 quarters (incl. current);
+financials use net margin. Fewer than 12 quarters fails.
+
+Lists: **S** = Stalking (any group above 50d OR up 1m, cap or equal weight; RS >= 70; >= 3% above
+200d; margin within 5% of its average), ranked by strict rules passed; **T** = technical rules;
+**F** = full spec. Recorded: `industry`, `groups` (each group with its status), `adv_usd_20d`.
+
 ## Other data sources
 
 London Strategic Edge (free key stored for `download.londonstrategicedge.com`, header `X-API-Key`,

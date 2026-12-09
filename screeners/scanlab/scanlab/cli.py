@@ -21,7 +21,7 @@ import pandas as pd
 from scanlab import evaluate as ev
 from scanlab.briefing import BriefingBuilder
 from scanlab.data.cache import CachedFundamentalsSource, CachedPriceSource
-from scanlab.data.fmp import (FmpClient, FmpEarningsCalendarSource, FmpEarningsHistorySource, FmpEstimatesSource, FmpFundamentalsSource, FmpMarketSnapshotSource,
+from scanlab.data.fmp import (FmpClient, FmpEarningsCalendarSource, FmpEarningsHistorySource, FmpEtfHoldingsSource, FmpEstimatesSource, FmpFundamentalsSource, FmpMarketSnapshotSource,
                               FmpPriceSource, FmpUniverseSource)
 from scanlab.earnings import EarningsCalendar
 from scanlab.estimates import EstimateHistory
@@ -54,6 +54,9 @@ class App:
 
     def universe(self, min_cap: float) -> list[str]:
         return self._universe(min_cap).symbols()
+
+    def industries(self, min_cap: float) -> dict[str, str]:
+        return self._universe(min_cap).industries()
 
     def sectors(self, min_cap: float) -> dict[str, str]:
         return self._universe(min_cap).sectors()
@@ -123,6 +126,8 @@ def cmd_run(app: App, args) -> int:
     runner = ScanRunner(app.prices, app.fundamentals, revisions=app.estimates, earnings=app.earnings,
                          earnings_history=FmpEarningsHistorySource(app.client),
                          sectors=app.sectors(scan.universe_min_market_cap),
+                         industries=app.industries(scan.universe_min_market_cap),
+                         holdings=FmpEtfHoldingsSource(app.client),
                          max_workers=app.workers)
     out = runner.run(scan, symbols, full_report=args.full_report)
     app.fundamentals.save()
@@ -131,8 +136,12 @@ def cmd_run(app: App, args) -> int:
     if out.as_of != briefing.as_of:
         print(f"WARNING: price data as_of {out.as_of} differs from briefing {briefing.as_of}")
     frame = out.frame()
+    briefing_dict = briefing.to_dict()
+    if out.context.sector_gate is not None:
+        print("\n" + out.context.sector_gate.render())
+        briefing_dict["sector_gate"] = out.context.sector_gate.records()
     if not args.symbols:  # only full-universe runs enter the evaluation history
-        path = app.runs.save(args.scan, out.as_of, settings, briefing.to_dict(), frame,
+        path = app.runs.save(args.scan, out.as_of, settings, briefing_dict, frame,
                              meta={"approval": meta, "api_calls": app.client.calls})
         print(f"\nRun saved -> {path.relative_to(ROOT)}")
     if args.out:

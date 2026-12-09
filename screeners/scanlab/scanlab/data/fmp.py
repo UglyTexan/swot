@@ -90,15 +90,16 @@ class FmpPriceSource:
 
 
 class FmpFundamentalsSource:
-    QUARTERS_NEEDED = 8  # current TTM + prior-year TTM
+    QUARTERS_NEEDED = 8   # current TTM + prior-year TTM
+    QUARTERS_FETCHED = 12  # 3 years, for gross-margin stability (scan #4)
 
     def __init__(self, client: FmpClient) -> None:
         self._client = client
 
     def fundamentals(self, symbol: str) -> FundamentalSnapshot:
-        n = self.QUARTERS_NEEDED
-        income = self._client.get("income-statement", symbol=symbol, period="quarter", limit=n)
-        cash = self._client.get("cash-flow-statement", symbol=symbol, period="quarter", limit=n)
+        n, fetch = self.QUARTERS_NEEDED, self.QUARTERS_FETCHED
+        income = self._client.get("income-statement", symbol=symbol, period="quarter", limit=fetch)
+        cash = self._client.get("cash-flow-statement", symbol=symbol, period="quarter", limit=fetch)
         balance = self._client.get("balance-sheet-statement", symbol=symbol, period="quarter", limit=1)
         quote = self._client.get("quote", symbol=symbol)
         if not (income and cash and balance and quote):
@@ -138,6 +139,7 @@ class FmpFundamentalsSource:
             free_cash_flow=float(fcf) if fcf is not None else ocf + _num(cf, "capitalExpenditure"),
             pretax_income=_opt(inc, "incomeBeforeTax"),
             income_tax=_opt(inc, "incomeTaxExpense"),
+            gross_profit=_opt(inc, "grossProfit"),
         )
 
 
@@ -154,6 +156,17 @@ class FmpEstimatesSource:
         upcoming = sorted((r for r in rows if r.get("date", "") >= today), key=lambda r: r["date"])
         periods = {r["date"]: (_opt(r, "epsAvg"), _opt(r, "revenueAvg")) for r in upcoming[: self._years]}
         return EstimateSnapshot(symbol, today, periods)
+
+
+class FmpEtfHoldingsSource:
+    """Current constituents of an ETF."""
+
+    def __init__(self, client: FmpClient) -> None:
+        self._client = client
+
+    def holdings(self, etf: str) -> set[str]:
+        rows = self._client.get("etf/holdings", symbol=etf) or []
+        return {r["asset"] for r in rows if r.get("asset")}
 
 
 class FmpEarningsHistorySource:
@@ -195,6 +208,9 @@ class FmpUniverseSource:
 
     def symbols(self) -> list[str]:
         return sorted({r["symbol"] for r in self._fetch() if r.get("symbol")})
+
+    def industries(self) -> dict[str, str]:
+        return {r["symbol"]: r["industry"] for r in self._fetch() if r.get("symbol") and r.get("industry")}
 
     def sectors(self) -> dict[str, str]:
         return {r["symbol"]: r["sector"] for r in self._fetch() if r.get("symbol") and r.get("sector")}

@@ -20,6 +20,7 @@ class Quarter:
     free_cash_flow: float
     pretax_income: float | None = None   # for the effective tax rate (ROIC); None = not captured
     income_tax: float | None = None
+    gross_profit: float | None = None    # for gross-margin stability (scan #4)
 
 
 @dataclass(frozen=True)

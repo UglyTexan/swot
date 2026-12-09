@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, ClassVar, Protocol
 
 from scanlab.briefing import Briefing
@@ -29,6 +29,9 @@ class ListSpec:
 @dataclass(frozen=True)
 class ScanContext:
     benchmark_returns: Mapping[str, Mapping[int, float]]  # {"SPY": {10: -0.02, ...}}
+    profiles: Mapping[str, tuple[str | None, str | None]] = field(default_factory=dict)  # symbol -> (sector, industry)
+    rs_ratings: Mapping[str, float | None] = field(default_factory=dict)  # filled only for scans that filter on RS
+    sector_gate: Any = None   # scanlab.sectors.SectorGate, for scans that declare group_specs()
 
 
 @dataclass(frozen=True)

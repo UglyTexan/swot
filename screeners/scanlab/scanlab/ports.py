@@ -30,6 +30,10 @@ class RevisionSource(Protocol):
         ...
 
 
+class EtfHoldingsSource(Protocol):
+    def holdings(self, etf: str) -> set[str]: ...
+
+
 class EarningsHistorySource(Protocol):
     def surprises(self, symbol: str) -> list[EarningsSurprise]:
         """Reported quarters, most recent first."""
