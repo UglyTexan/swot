@@ -6,6 +6,7 @@ import argparse
 import logging
 import os
 import sys
+from pathlib import Path
 
 import pandas as pd
 
@@ -53,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Screening {len(symbols)} symbols...")
     results = screener.run(symbols, None if args.ignore_regime else regime, full_report=args.full_report)
 
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     frame = pd.DataFrame([r.as_row() for r in results])
     frame.sort_values(["passed", "symbol"], ascending=[False, True]).to_csv(args.out, index=False)
     winners = [r for r in results if r.passed]
