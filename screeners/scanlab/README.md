@@ -133,7 +133,7 @@ liquidity floor (#9). Surprise history comes from FMP `earnings` (one call per t
 Built with the 10 interpretations approved 2026-12-09 and **equal weight as the primary gate**
 (user direction: equal-weight groups matter more than the cap-weighted SPDRs).
 
-**Sector gate.** 52 groups in `scans/sector_rotation/groups.py`:
+**Sector gate.** 50 groups in `scans/sector_rotation/groups.py`:
 - 11 GICS sectors: Invesco equal-weight ETF (RSPT, RSPH, ... vs RSP) + cap-weight SPDR (XLK, XLV, ... vs SPY);
 - industries mapped by FMP industry: SPDR S&P industry ETFs (modified equal weight: XSD, XSW,
   XBI, XHE, XHS, KRE, KCE, KIE, XAR, XTN, XHB, XRT, XME, XOP, XES, XTL) plus cap-weight/theme

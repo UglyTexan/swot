@@ -1,0 +1,21 @@
+{
+  "values": {
+    "gate_basis": "ew",
+    "month_sessions": 21,
+    "quarter_sessions": 63,
+    "gate_sma": 50,
+    "min_rs_rating": 85.0,
+    "min_pct_above_sma200": 0.08,
+    "slow_sma": 200,
+    "margin_quarters": 12,
+    "s_min_rs_rating": 70.0,
+    "s_min_pct_above_sma200": 0.03,
+    "s_margin_tolerance": 0.05,
+    "adv_window": 20,
+    "universe_min_market_cap": 1000000000.0
+  },
+  "approval": {
+    "source": "defaults (nothing approved yet)"
+  },
+  "api_calls": 3168
+}
