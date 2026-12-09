@@ -1,0 +1,33 @@
+{
+  "approved_at": "2026-12-09T09:17:40",
+  "source": "suggested (Correction: broad decline: require a wider margin so only genuine leaders qualify)",
+  "note": "Approved by user 2026-12-09: Correction regime, wider List A RS margins",
+  "values": {
+    "min_ocf_to_net_income": 1.1,
+    "min_fcf_yield": 0.045,
+    "require_fcf_margin_expansion": true,
+    "max_debt_to_equity": 0.6,
+    "min_interest_coverage": 8.0,
+    "b_return_windows": [
+      10,
+      20
+    ],
+    "b_min_stock_return": 0.0,
+    "b_require_all_benchmarks_negative": true,
+    "b_min_proximity_to_high": 0.9,
+    "a_rs_margin_10d": 0.02,
+    "a_rs_margin_20d": 0.05,
+    "a_min_proximity_to_high": 0.85,
+    "benchmarks": [
+      "SPY",
+      "QQQ"
+    ],
+    "fast_sma": 50,
+    "slow_sma": 200,
+    "sma_slope_lookback": 20,
+    "high_lookback": 252,
+    "adv_window": 20,
+    "min_avg_dollar_volume": 25000000.0,
+    "universe_min_market_cap": 1000000000.0
+  }
+}
