@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 import pandas as pd
 
-from antifragile.models import Quarter
+from scanlab.models import Quarter
 
 
 def ttm(quarters: Sequence[Quarter], attr: str, offset: int = 0) -> float:
@@ -51,3 +51,8 @@ def proximity_to_high(high: pd.Series, close: pd.Series, lookback: int) -> float
 
 def avg_dollar_volume(close: pd.Series, volume: pd.Series, window: int) -> float:
     return float((close * volume).iloc[-window:].mean())
+
+
+def drawdown_from_high(close: pd.Series, lookback: int) -> float:
+    """Last close vs trailing high, as a negative fraction (-0.05 = 5% below)."""
+    return float(close.iloc[-1] / close.iloc[-lookback:].max() - 1.0)

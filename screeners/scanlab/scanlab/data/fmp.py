@@ -10,18 +10,18 @@ from typing import Any
 import pandas as pd
 import requests
 
-from antifragile.config import Thresholds
-from antifragile.models import FundamentalSnapshot, PriceBars, Quarter
-from antifragile.ports import DataUnavailable, SourceUnauthorized
+from scanlab.models import FundamentalSnapshot, PriceBars, Quarter
+from scanlab.ports import DataUnavailable, SourceUnauthorized
 
 BASE_URL = "https://financialmodelingprep.com/stable"
+EXCHANGES: tuple[str, ...] = ("NYSE", "NASDAQ", "AMEX")
 
 
 class FmpClient:
-    """Thin HTTP client: auth, rate limit, retry on 429/5xx."""
+    """HTTP client: auth header, rate limit, retry on 429/5xx, fatal on 401/403."""
 
     def __init__(self, api_key: str = "proxy-injected", calls_per_minute: int = 300,
-                 timeout: float = 20.0, max_retries: int = 4,
+                 timeout: float = 30.0, max_retries: int = 4,
                  session: requests.Session | None = None) -> None:
         """
         The key travels in the `apikey` header. In the cloud environment the network
@@ -35,24 +35,33 @@ class FmpClient:
         self._session = session or requests.Session()
         self._lock = threading.Lock()
         self._next_slot = 0.0
+        self.calls = 0
 
     def get(self, endpoint: str, **params: Any) -> Any:
         headers = {"apikey": self._key}
+        status = None
         for attempt in range(self._retries + 1):
             self._throttle()
-            resp = self._session.get(f"{BASE_URL}/{endpoint}", params=params, headers=headers,
-                                     timeout=self._timeout)
-            if resp.status_code == 429 or resp.status_code >= 500:
+            try:
+                resp = self._session.get(f"{BASE_URL}/{endpoint}", params=params, headers=headers,
+                                         timeout=self._timeout)
+            except requests.RequestException as exc:
+                status = type(exc).__name__
                 time.sleep(2 ** attempt)
                 continue
-            if resp.status_code in (401, 403):
-                raise SourceUnauthorized(f"FMP rejected the API key ({resp.status_code}): {resp.text[:200]}")
+            self.calls += 1
+            status = resp.status_code
+            if status in (401, 403):
+                raise SourceUnauthorized(f"FMP rejected the API key ({status}): {resp.text[:200]}")
+            if status == 429 or status >= 500:
+                time.sleep(2 ** attempt)
+                continue
             resp.raise_for_status()
             payload = resp.json()
             if isinstance(payload, dict) and "Error Message" in payload:
                 raise DataUnavailable(f"FMP {endpoint}: {payload['Error Message']}")
             return payload
-        raise DataUnavailable(f"FMP {endpoint}: retries exhausted ({resp.status_code})")
+        raise DataUnavailable(f"FMP {endpoint}: retries exhausted ({status})")
 
     def _throttle(self) -> None:
         with self._lock:
@@ -68,14 +77,13 @@ class FmpPriceSource:
         self._client = client
 
     def daily_bars(self, symbol: str, sessions: int) -> PriceBars:
-        # ~1.45 calendar days per session plus holiday buffer
         start = date.today() - timedelta(days=int(sessions * 1.45) + 10)
         rows = self._client.get("historical-price-eod/full", symbol=symbol, **{"from": start.isoformat()})
         if isinstance(rows, dict):  # legacy shape {"historical": [...]}
             rows = rows.get("historical", [])
         if not rows:
             raise DataUnavailable(f"{symbol}: no price history")
-        frame = (pd.DataFrame(rows)[["date", "high", "close", "volume"]]
+        frame = (pd.DataFrame(rows)[["date", "high", "low", "close", "volume"]]
                  .assign(date=lambda d: pd.to_datetime(d["date"]))
                  .sort_values("date").set_index("date").astype(float))
         return PriceBars(symbol, frame.tail(sessions))
@@ -111,6 +119,7 @@ class FmpFundamentalsSource:
             total_debt=_num(bs, "totalDebt"),
             total_equity=_num(bs, "totalStockholdersEquity") or _num(bs, "totalEquity"),
             market_cap=_num(quote[0], "marketCap"),
+            price_at_market_cap=_num(quote[0], "price"),
         )
 
     @staticmethod
@@ -130,22 +139,51 @@ class FmpFundamentalsSource:
 
 
 class FmpUniverseSource:
-    """US common stocks pre-filtered by market cap, via the company screener."""
+    """US common stocks above a market-cap floor, via the company screener."""
 
-    def __init__(self, client: FmpClient, thresholds: Thresholds, limit: int = 5000) -> None:
+    def __init__(self, client: FmpClient, min_market_cap: float, exchanges: tuple[str, ...] = EXCHANGES,
+                 limit: int = 6000) -> None:
         self._client = client
-        self._t = thresholds
+        self._min_cap = min_market_cap
+        self._exchanges = exchanges
         self._limit = limit
 
     def symbols(self) -> list[str]:
         rows = self._client.get(
             "company-screener",
-            marketCapMoreThan=int(self._t.universe_min_market_cap),
-            exchange=",".join(self._t.universe_exchanges),
+            marketCapMoreThan=int(self._min_cap),
+            exchange=",".join(self._exchanges),
             isEtf="false", isFund="false", isActivelyTrading="true",
             limit=self._limit,
         )
         return sorted({r["symbol"] for r in rows if r.get("symbol")})
+
+
+class FmpMarketSnapshotSource:
+    def __init__(self, client: FmpClient, exchanges: tuple[str, ...] = EXCHANGES) -> None:
+        self._client = client
+        self._exchanges = exchanges
+
+    def exchange_quotes(self, symbols: set[str]) -> pd.DataFrame:
+        rows = []
+        for ex in self._exchanges:
+            rows += self._client.get("batch-exchange-quote", exchange=ex, short="false")
+        frame = pd.DataFrame(rows)
+        frame = frame[frame["symbol"].isin(symbols)].drop_duplicates("symbol").set_index("symbol")
+        cols = ["price", "dayHigh", "dayLow", "yearHigh", "yearLow", "priceAvg50", "priceAvg200"]
+        return frame[cols].apply(pd.to_numeric, errors="coerce")
+
+    def index_history(self, symbol: str, sessions: int) -> pd.Series:
+        start = date.today() - timedelta(days=int(sessions * 1.45) + 10)
+        rows = self._client.get("historical-price-eod/light", symbol=symbol, **{"from": start.isoformat()})
+        s = pd.Series({pd.Timestamp(r["date"]): float(r["price"]) for r in rows}).sort_index()
+        return s.tail(sessions)
+
+    def treasury_10y(self, sessions: int) -> pd.Series:
+        start = date.today() - timedelta(days=int(sessions * 1.6) + 10)
+        rows = self._client.get("treasury-rates", **{"from": start.isoformat()})
+        s = pd.Series({pd.Timestamp(r["date"]): float(r["year10"]) for r in rows if r.get("year10") is not None})
+        return s.sort_index().tail(sessions)
 
 
 def _num(row: dict, key: str) -> float:

@@ -11,3 +11,4 @@ sort_by_TLD.sh
 __pycache__/
 .pytest_cache/
 antifragile_results.csv
+.cache/
