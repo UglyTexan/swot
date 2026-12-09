@@ -1,0 +1,28 @@
+{
+  "values": {
+    "fast_sma": 50,
+    "slow_sma": 200,
+    "macd_fast": 12,
+    "macd_slow": 26,
+    "macd_signal": 9,
+    "weekly_include_partial_week": true,
+    "supply_window": 5,
+    "supply_min_days": 3,
+    "supply_percentile": 0.3,
+    "volume_lookback": 60,
+    "ema_fast": 10,
+    "ema_slow": 21,
+    "max_ema_distance": 0.02,
+    "downday_lookback": 10,
+    "pass_if_no_downday": true,
+    "wick_min_close_position": 0.4,
+    "revision_days": 30,
+    "revision_fiscal_year": 1,
+    "pivot_record_lookback": 20,
+    "universe_min_market_cap": 1000000000.0
+  },
+  "approval": {
+    "source": "defaults (nothing approved yet)"
+  },
+  "api_calls": 2416
+}
