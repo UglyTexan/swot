@@ -12,7 +12,7 @@ from scanlab.models import CriterionResult, PriceBars
 from scanlab.scans.base import ListSpec, ScanContext, Suggestion, criterion
 from scanlab.scans.volatility_compression.settings import VolatilityCompressionSettings
 
-TECHNICAL = ("natr_14", "hv6_hv100_ratio", "inside_day_or_nr4", "retracement_20_45")
+TECHNICAL = ("natr_14", "hv6_hv100_ratio", "inside_day_or_nr4", "retracement_20_45", "above_sma200")
 FUNDAMENTAL = ("roic_ttm", "eps_surprise_streak_4q")
 STALK_TECHNICAL = ("s_natr", "s_hv_ratio", "s_inside_day_or_nr4_3d", "s_retracement_15_60", "s_above_sma200")
 STALK_FUNDAMENTAL = ("s_roic", "s_eps_beats")
@@ -42,9 +42,10 @@ class VolatilityCompressionScan:
         return {
             "S": ListSpec("Stalking: loosened rules for visual review, ranked by strict rules passed",
                           STALK_TECHNICAL, STALK_FUNDAMENTAL, rank_by_list="F"),
-            "T": ListSpec("Technical: NATR ceiling, HV6/HV100 compression + ID/NR4, orderly retracement",
+            "T": ListSpec("Technical: NATR ceiling, HV6/HV100 compression + ID/NR4, orderly retracement, > 200d SMA",
                           TECHNICAL),
-            "F": ListSpec("Full spec: technical + ROIC >= 15% and 4 straight EPS beats", TECHNICAL, FUNDAMENTAL),
+            "F": ListSpec("Full spec: technical + ROIC (ROE for financials) >= 15% and 4 straight EPS beats",
+                          TECHNICAL, FUNDAMENTAL),
         }
 
     # ------------------------------------------------------------------ record
@@ -109,6 +110,8 @@ class VolatilityCompressionScan:
             criterion("hv6_hv100_ratio", ratio, ratio is not None and ratio < s.max_hv_ratio, f"< {s.max_hv_ratio}"),
             criterion("inside_day_or_nr4", float(inside) + 2 * float(nr), inside or nr,
                       "1=inside day, 2=NR4, 3=both"),
+            criterion("above_sma200", above200, above200 is not None and above200 > 0,
+                      "close > 200-day SMA (uptrend; added 2026-12-09 at user request)"),
             criterion("retracement_20_45", rt.fraction, rt_ok,
                       f"{s.min_retracement:.0%} < x < {s.max_retracement:.0%} of impulse, swing high >= 1 day old"),
         ]
@@ -116,14 +119,20 @@ class VolatilityCompressionScan:
     # ------------------------------------------------------------- fundamental
     def fundamental(self, data: FundamentalData, bars: PriceBars) -> list[CriterionResult]:
         s = self._s
-        r = metrics.roic(data.statements(), s.max_tax_rate)
+        snap = data.statements()
+        if data.is_financial:  # ROIC is meaningless for banks/insurers: judge them on ROE instead
+            r = metrics.safe_ratio(metrics.ttm(snap.quarters, "net_income"), snap.total_equity)
+            basis = "ROE (financial)"
+        else:
+            r = metrics.roic(snap, s.max_tax_rate)
+            basis = "ROIC"
         recent = data.surprises()[: s.surprise_quarters]
         beats = sum(x.beat for x in recent)
         return [
-            criterion("s_roic", r, r is not None and r >= s.s_min_roic, f">= {s.s_min_roic:.0%}"),
+            criterion("s_roic", r, r is not None and r >= s.s_min_roic, f"{basis} >= {s.s_min_roic:.0%}"),
             criterion("s_eps_beats", float(beats), beats >= s.s_min_beats,
                       f">= {s.s_min_beats} beats in last {s.surprise_quarters} quarters"),
-            criterion("roic_ttm", r, r is not None and r >= s.min_roic, f">= {s.min_roic:.0%}"),
+            criterion("roic_ttm", r, r is not None and r >= s.min_roic, f"{basis} >= {s.min_roic:.0%}"),
             criterion("eps_surprise_streak_4q", float(beats),
                       len(recent) == s.surprise_quarters and beats == s.surprise_quarters,
                       f"actual EPS > estimate in each of the last {s.surprise_quarters} quarters"),

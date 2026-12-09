@@ -191,16 +191,26 @@ class FmpUniverseSource:
         self._min_cap = min_market_cap
         self._exchanges = exchanges
         self._limit = limit
+        self._rows: list[dict] | None = None
 
     def symbols(self) -> list[str]:
+        return sorted({r["symbol"] for r in self._fetch() if r.get("symbol")})
+
+    def sectors(self) -> dict[str, str]:
+        return {r["symbol"]: r["sector"] for r in self._fetch() if r.get("symbol") and r.get("sector")}
+
+    def _fetch(self) -> list[dict]:
+        if self._rows is not None:
+            return self._rows
         rows = self._client.get(
             "company-screener",
             marketCapMoreThan=int(self._min_cap),
             exchange=",".join(self._exchanges),
             isEtf="false", isFund="false", isActivelyTrading="true",
             limit=self._limit,
-        )
-        return sorted({r["symbol"] for r in rows if r.get("symbol")})
+        ) or []
+        self._rows = rows
+        return rows
 
 
 class FmpMarketSnapshotSource:

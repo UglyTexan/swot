@@ -50,9 +50,18 @@ class App:
         self.settings = SettingsStore(ROOT / "settings")
         self.runs = RunStore(ROOT / "runs")
         self.workers = workers
+        self._universes: dict[float, FmpUniverseSource] = {}
 
     def universe(self, min_cap: float) -> list[str]:
-        return FmpUniverseSource(self.client, min_cap).symbols()
+        return self._universe(min_cap).symbols()
+
+    def sectors(self, min_cap: float) -> dict[str, str]:
+        return self._universe(min_cap).sectors()
+
+    def _universe(self, min_cap: float) -> FmpUniverseSource:
+        if min_cap not in self._universes:
+            self._universes[min_cap] = FmpUniverseSource(self.client, min_cap)
+        return self._universes[min_cap]
 
 
 def _diff(old, new) -> list[str]:
@@ -113,6 +122,7 @@ def cmd_run(app: App, args) -> int:
     print(f"\nScreening {len(symbols)} symbols...")
     runner = ScanRunner(app.prices, app.fundamentals, revisions=app.estimates, earnings=app.earnings,
                          earnings_history=FmpEarningsHistorySource(app.client),
+                         sectors=app.sectors(scan.universe_min_market_cap),
                          max_workers=app.workers)
     out = runner.run(scan, symbols, full_report=args.full_report)
     app.fundamentals.save()
@@ -135,7 +145,7 @@ def cmd_run(app: App, args) -> int:
 
 
 def _print_lists(out, frame: pd.DataFrame, estimate_history_days: int) -> None:
-    base = ["symbol", "close", "rs_rating", "rs_10d_vs_SPY", "rs_20d_vs_SPY", "days_since_pocket_pivot",
+    base = ["symbol", "sector", "close", "rs_rating", "rs_10d_vs_SPY", "rs_20d_vs_SPY", "days_since_pocket_pivot",
             "possible_pending_deal"]
     errors = int(frame["error"].notna().sum())
     print(f"\n{len(frame)} screened, {errors} skipped for missing data")

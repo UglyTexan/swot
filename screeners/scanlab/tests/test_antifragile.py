@@ -116,3 +116,12 @@ def test_suggestion_changes_only_list_a_rs_margins():
     assert changed <= {"a_rs_margin_10d", "a_rs_margin_20d"} and changed
     B.label = PULLBACK
     assert SCAN.suggest(B()).settings == SCAN.settings  # defaults == pullback preset
+
+
+def test_financials_cannot_qualify():
+    data = FundamentalData("TEST", FakeFundamentals({"TEST": snapshot()}), sector="Financial Services")
+    r = by_name(SCAN.fundamental(data, BARS))
+    assert not r["non_financial"].passed
+    assert by_name(SCAN.fundamental(fd(snapshot()), BARS))["non_financial"].passed
+    keep = AntifragileScan(dataclasses.replace(AntifragileSettings(), exclude_financials=False))
+    assert by_name(keep.fundamental(data, BARS))["non_financial"].passed

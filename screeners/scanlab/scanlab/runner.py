@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -43,6 +43,7 @@ class ScanRunner:
                  revisions: RevisionSource | None = None,
                  earnings: EarningsCalendar | None = None,
                  earnings_history: EarningsHistorySource | None = None,
+                 sectors: Mapping[str, str] | None = None,
                  benchmarks: Sequence[str] = ("SPY", "QQQ"), max_workers: int = 8,
                  progress_every: int = 250) -> None:
         self._prices = prices
@@ -50,6 +51,7 @@ class ScanRunner:
         self._revisions = revisions
         self._earnings = earnings
         self._earnings_history = earnings_history
+        self._sectors = dict(sectors or {})
         self._benchmarks = tuple(benchmarks)
         self._workers = max_workers
         self._progress_every = progress_every
@@ -71,6 +73,7 @@ class ScanRunner:
 
         def screen_one(symbol: str) -> ScreenResult:
             result = ScreenResult(symbol)
+            result.recorded["sector"] = self._sectors.get(symbol)
             if timing is not None:
                 result.recorded.update(timing.record(symbol))
             try:
@@ -85,7 +88,7 @@ class ScanRunner:
                 if full_report or any(result.passes(spec.technical) for spec in lists.values()):
                     if any(spec.fundamental for spec in lists.values()):
                         data = FundamentalData(symbol, self._fundamentals, self._revisions,
-                                               self._earnings_history)
+                                               self._earnings_history, self._sectors.get(symbol))
                         result.add(scan.fundamental(data, bars))
             except SourceUnauthorized:
                 raise

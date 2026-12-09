@@ -41,4 +41,5 @@ class AntifragileSettings:
     min_avg_dollar_volume: float = 25_000_000.0
 
     # --- Universe -----------------------------------------------------------
+    exclude_financials: bool = True   # cash-flow/leverage rules don't apply to banks/insurers (2026-12-09)
     universe_min_market_cap: float = 1_000_000_000.0

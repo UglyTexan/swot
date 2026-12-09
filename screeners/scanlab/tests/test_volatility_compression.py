@@ -7,7 +7,7 @@ from scanlab.fundamental_data import FundamentalData
 from scanlab.models import EarningsSurprise, FundamentalSnapshot, PriceBars, Quarter
 from scanlab.scans.base import ScanContext
 from scanlab.scans.volatility_compression.scan import VolatilityCompressionScan
-from tests.fakes import FakeFundamentals
+from fakes import FakeFundamentals
 
 SCAN = VolatilityCompressionScan()
 CTX = ScanContext({})
@@ -153,3 +153,17 @@ def test_pending_deal_flag():
 def test_list_order_and_ranking():
     lists = SCAN.lists()
     assert list(lists) == ["S", "T", "F"] and lists["S"].rank_by_list == "F"
+
+
+def test_financials_judged_on_roe():
+    # ROIC would be inflated by cash; ROE = TTM net income 4*79=316 / equity 2000 = 15.8%
+    data = FundamentalData("VC", FakeFundamentals({"VC": snap([q()] * 8, cash=2400.0)}),
+                           earnings_history=FakeSurprises([beat(1.1, 1.0)] * 4), sector="Financial Services")
+    r = by_name(SCAN.fundamental(data, coil_bars()))
+    assert r["roic_ttm"].value == pytest.approx(0.158) and "ROE" in r["roic_ttm"].threshold
+
+
+def test_below_200d_fails_strict_uptrend():
+    f = coil_bars().frame.copy()
+    f[["high", "low", "close"]] *= np.linspace(2.0, 1.0, len(f))[:, None]  # long decline
+    assert not by_name(SCAN.technical(PriceBars("VC", f), CTX))["above_sma200"].passed

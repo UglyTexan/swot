@@ -13,7 +13,7 @@ from scanlab.scans.base import ListSpec, ScanContext, Suggestion, criterion
 from scanlab.scans.antifragile.settings import AntifragileSettings
 
 FUNDAMENTALS = ("ocf_to_ni_ttm", "fcf_yield_ttm", "fcf_margin_yoy_delta", "debt_to_equity",
-                "interest_coverage_ttm")
+                "interest_coverage_ttm", "non_financial")
 
 # List A RS margins suggested per regime: (10d, 20d). Starting points for discussion.
 _RS_PRESETS = {
@@ -126,6 +126,9 @@ class AntifragileScan:
                       f"< {s.max_debt_to_equity}"),
             criterion("interest_coverage_ttm", None if math.isinf(coverage) else coverage,
                       coverage > s.min_interest_coverage, f"> {s.min_interest_coverage}x"),
+            criterion("non_financial", float(not data.is_financial),
+                      not (s.exclude_financials and data.is_financial),
+                      "not Financial Services (FCF yield, D/E, coverage don't apply)"),
         ]
 
     # ------------------------------------------------------------------ suggest

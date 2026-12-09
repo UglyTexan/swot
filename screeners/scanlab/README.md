@@ -45,6 +45,14 @@ and next report dates in FMP's earnings calendar (100 days each way, one call pe
 cached in `.cache/earnings/`). A report dated on the as-of day counts as 0 days since. Recorded so
 results can be split into earnings-driven and non-earnings moves; never a filter.
 
+## Sector (recorded on every scan)
+
+`sector` comes from FMP's company screener (same call as the universe). Financials ("Financial
+Services": banks, insurers, asset managers) are handled per scan, decided 2026-12-09:
+- scan #1: `non_financial` rule; cash-flow, D/E and coverage tests don't apply to them
+  (setting `exclude_financials`, default true);
+- scan #3: ROE (TTM net income / equity) replaces ROIC, same thresholds.
+
 ## Scan #1: antifragile
 
 | | List A: in play (wide) | List B: as specified |
@@ -94,7 +102,8 @@ completed session.
 | Compression (#4) | HV6 / HV100 < 0.55; HV = sample stdev of daily log returns (annualisation cancels) |
 | ID / NR4 (#5) | inside day (high < prior high and low > prior low) OR NR4 (range strictly smallest of last 4) |
 | Retracement (#6) | swing high = highest high of the last 20 sessions, at least 1 session old; impulse low = lowest low in the 40 sessions before it; (swing high - close) / (swing high - impulse low) strictly between 20% and 45%. The spec's 60% clause is redundant under 45%; the exact fraction is recorded so the 45-60% band can be studied |
-| ROIC (#7) | TTM operating income x (1 - tax rate) / (total debt + equity - cash); tax rate = TTM tax / TTM pretax, clamped 0-50%; non-positive invested capital fails |
+| Uptrend (added 2026-12-09) | close > 200-day SMA, on S, T and F |
+| ROIC (#7) | financials use ROE instead (see Sector). Others: TTM operating income x (1 - tax rate) / (total debt + equity - cash); tax rate = TTM tax / TTM pretax, clamped 0-50%; non-positive invested capital fails |
 | Surprise streak (#8) | each of the last 4 reported quarters: actual EPS strictly above estimate; a match or missing estimate fails |
 
 Lists (#1): **S** = Stalking (wide funnel, added 2026-12-09 at user request); **T** = technical rules;

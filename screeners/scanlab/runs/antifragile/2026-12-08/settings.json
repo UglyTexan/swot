@@ -12,8 +12,8 @@
     "b_min_stock_return": 0.0,
     "b_require_all_benchmarks_negative": true,
     "b_min_proximity_to_high": 0.9,
-    "a_rs_margin_10d": 0.0,
-    "a_rs_margin_20d": 0.03,
+    "a_rs_margin_10d": 0.02,
+    "a_rs_margin_20d": 0.05,
     "a_min_proximity_to_high": 0.85,
     "benchmarks": [
       "SPY",
@@ -25,10 +25,13 @@
     "high_lookback": 252,
     "adv_window": 20,
     "min_avg_dollar_volume": 25000000.0,
+    "exclude_financials": true,
     "universe_min_market_cap": 1000000000.0
   },
   "approval": {
-    "source": "defaults (nothing approved yet)"
+    "approved_at": "2026-12-09T09:17:40",
+    "source": "suggested (Correction: broad decline: require a wider margin so only genuine leaders qualify)",
+    "note": "Approved by user 2026-12-09: Correction regime, wider List A RS margins"
   },
-  "api_calls": 3858
+  "api_calls": 1259
 }

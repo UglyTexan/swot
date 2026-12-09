@@ -6,11 +6,16 @@ from scanlab.models import EarningsSurprise, FundamentalSnapshot, Revision
 from scanlab.ports import DataUnavailable, EarningsHistorySource, FundamentalsSource, RevisionSource
 
 
+FINANCIAL_SECTOR = "Financial Services"  # FMP sector name: banks, insurers, asset managers
+
+
 class FundamentalData:
     def __init__(self, symbol: str, statements: FundamentalsSource,
                  revisions: RevisionSource | None = None,
-                 earnings_history: EarningsHistorySource | None = None) -> None:
+                 earnings_history: EarningsHistorySource | None = None,
+                 sector: str | None = None) -> None:
         self.symbol = symbol
+        self.sector = sector
         self._statements_src = statements
         self._revisions_src = revisions
         self._earnings_src = earnings_history
@@ -32,3 +37,7 @@ class FundamentalData:
         if self._earnings_src is None:
             raise DataUnavailable("no earnings history source configured")
         return self._earnings_src.surprises(self.symbol)
+
+    @property
+    def is_financial(self) -> bool:
+        return self.sector == FINANCIAL_SECTOR
