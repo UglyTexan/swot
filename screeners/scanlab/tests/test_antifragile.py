@@ -5,12 +5,17 @@ from scanlab.briefing import CORRECTION, PULLBACK
 from scanlab.scans.antifragile.scan import AntifragileScan
 from scanlab.scans.antifragile.settings import AntifragileSettings
 from scanlab.scans.base import ScanContext
-from fakes import quarter, snapshot, trending_bars
+from fakes import FakeFundamentals, quarter, snapshot, trending_bars
+from scanlab.fundamental_data import FundamentalData
 
 SCAN = AntifragileScan()
 RISK_OFF = ScanContext({"SPY": {10: -0.02, 20: -0.04}, "QQQ": {10: -0.03, 20: -0.05}})
 SPY_UP_10D = ScanContext({"SPY": {10: 0.003, 20: -0.04}, "QQQ": {10: -0.002, 20: -0.04}})
 BARS = trending_bars()
+
+
+def fd(snap):
+    return FundamentalData("TEST", FakeFundamentals({"TEST": snap}))
 
 
 def by_name(results):
@@ -25,29 +30,29 @@ def passes(results, names):
 # ---- fundamentals (rules as specified) ----
 
 def test_quality_company_passes_all_fundamentals():
-    r = by_name(SCAN.fundamental(snapshot(), BARS))
+    r = by_name(SCAN.fundamental(fd(snapshot()), BARS))
     assert all(c.passed for c in r.values())
     assert math.isclose(r["ocf_to_ni_ttm"].value, 1.30)
     assert math.isclose(r["fcf_yield_ttm"].value, 440 / 8000)
 
 
 def test_fundamental_failures():
-    assert not by_name(SCAN.fundamental(snapshot(recent=quarter(ocf=105.0)), BARS))["ocf_to_ni_ttm"].passed
-    neg = by_name(SCAN.fundamental(snapshot(recent=quarter(ni=-50.0, ocf=-80.0)), BARS))["ocf_to_ni_ttm"]
+    assert not by_name(SCAN.fundamental(fd(snapshot(recent=quarter(ocf=105.0))), BARS))["ocf_to_ni_ttm"].passed
+    neg = by_name(SCAN.fundamental(fd(snapshot(recent=quarter(ni=-50.0, ocf=-80.0))), BARS))["ocf_to_ni_ttm"]
     assert not neg.passed and neg.value is None
-    assert not by_name(SCAN.fundamental(snapshot(prior=quarter(fcf=120.0)), BARS))["fcf_margin_yoy_delta"].passed
-    assert not by_name(SCAN.fundamental(snapshot(mcap=20_000.0), BARS))["fcf_yield_ttm"].passed
-    assert not by_name(SCAN.fundamental(snapshot(debt=700.0), BARS))["debt_to_equity"].passed
-    assert not by_name(SCAN.fundamental(snapshot(equity=-10.0), BARS))["debt_to_equity"].passed
-    assert not by_name(SCAN.fundamental(snapshot(recent=quarter(interest=25.0)), BARS))["interest_coverage_ttm"].passed
-    free = by_name(SCAN.fundamental(snapshot(recent=quarter(interest=0.0)), BARS))["interest_coverage_ttm"]
+    assert not by_name(SCAN.fundamental(fd(snapshot(prior=quarter(fcf=120.0))), BARS))["fcf_margin_yoy_delta"].passed
+    assert not by_name(SCAN.fundamental(fd(snapshot(mcap=20_000.0)), BARS))["fcf_yield_ttm"].passed
+    assert not by_name(SCAN.fundamental(fd(snapshot(debt=700.0)), BARS))["debt_to_equity"].passed
+    assert not by_name(SCAN.fundamental(fd(snapshot(equity=-10.0)), BARS))["debt_to_equity"].passed
+    assert not by_name(SCAN.fundamental(fd(snapshot(recent=quarter(interest=25.0))), BARS))["interest_coverage_ttm"].passed
+    free = by_name(SCAN.fundamental(fd(snapshot(recent=quarter(interest=0.0))), BARS))["interest_coverage_ttm"]
     assert free.passed and free.value is None
 
 
 def test_cached_market_cap_is_rebased_to_current_price():
     last = float(BARS.close.iloc[-1])
     # cached when price was half of today's -> market cap doubles -> yield halves
-    r = by_name(SCAN.fundamental(snapshot(mcap=8000.0, price=last / 2), BARS))
+    r = by_name(SCAN.fundamental(fd(snapshot(mcap=8000.0, price=last / 2)), BARS))
     assert math.isclose(r["fcf_yield_ttm"].value, 440 / 16000)
 
 

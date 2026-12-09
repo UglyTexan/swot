@@ -12,6 +12,7 @@ python -m scanlab approve  --scan antifragile --suggested # 2. accept, or:
 python -m scanlab approve  --scan antifragile --set a_rs_margin_20d=0.04 --note "why"
 python -m scanlab run      --scan antifragile             # 3. run with APPROVED settings, saved to history
 python -m scanlab evaluate --scan antifragile             #    forward returns + filter attribution
+python -m scanlab estimates --refresh                      #    consensus snapshots for revision rules
 ```
 
 Nothing changes settings automatically. `run` always uses `settings/<scan>.json` (approved);
@@ -48,6 +49,37 @@ For every stock, every run, whether or not a scan filters on it:
 | Fundamentals | OCF/NI >= 1.10, FCF yield >= 4.5%, FCF margin expanding YoY, D/E < 0.60, interest coverage > 8x | same |
 
 Suggestions only ever adjust List A's RS margins. List B and the fundamentals are never touched.
+
+## Scan #2: pocket_pivot (Retail Capitulation / Institutional Absorption)
+
+Built exactly as specified. Interpretations approved 2026-12-09 are numbered.
+
+| Group | Rule (all evaluated on today's bar, #7) |
+|---|---|
+| Trend integrity | close > 50 SMA > 200 SMA; weekly MACD(12,26,9) histogram this week > last week, current partial week included (#2) |
+| Supply exhaustion | >= 3 of the 5 sessions **before** today below the 30th percentile of log volume over the 60 sessions ending yesterday (#3) |
+| Pocket pivot | close > prior close; close within +/-2% of the 10 or 21 EMA (#4); volume > highest down-day volume of the prior 10 sessions, pass if there was no down day (#5) |
+| Wick rejection | low < prior low or < 21 EMA; close >= 40% of the day's range from the low; zero-range day fails (#6) |
+| Fundamental | FY1 consensus EPS and revenue both higher than ~30 days ago (#1c, #1d) |
+
+Lists: **T** = the technical rules; **F** = T + revisions. F shows PENDING until 30 days of
+estimate history exist (#1a), around 2027-01-21. Universe as scan #1, no liquidity floor (#8).
+Recorded, never filtered: `days_since_pocket_pivot` (sessions since the last up-close + near-EMA +
+volume trigger, within 20 sessions; #7).
+
+### Estimate revision history
+
+FMP and London Strategic Edge both serve only the *current* consensus (LSE's `earnings_calendar`
+overwrites each report's estimate in place), so history is built here:
+`python -m scanlab estimates --refresh` snapshots every universe symbol whose latest snapshot is
+7+ days old; symbols evaluated by a revision rule get a fresh snapshot that day. Stored in
+`cache/estimates_history.json.gz` (committed).
+
+## Other data sources
+
+London Strategic Edge (free key stored for `download.londonstrategicedge.com`, header `X-API-Key`,
+60 calls/min): 10y daily candles, `financial_reports` back to 1983, `earnings_calendar` surprises back
+to 1985. Earmarked for historical backtests of the scans.
 
 ## Data and cost
 

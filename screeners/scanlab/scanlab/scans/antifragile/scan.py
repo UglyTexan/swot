@@ -7,7 +7,8 @@ import math
 
 from scanlab import metrics, relative_strength
 from scanlab.briefing import CHOPPY, CORRECTION, PULLBACK, STRONG_UPTREND, Briefing
-from scanlab.models import CriterionResult, FundamentalSnapshot, PriceBars
+from scanlab.fundamental_data import FundamentalData
+from scanlab.models import CriterionResult, PriceBars
 from scanlab.scans.base import ListSpec, ScanContext, Suggestion, criterion
 from scanlab.scans.antifragile.settings import AntifragileSettings
 
@@ -96,7 +97,11 @@ class AntifragileScan:
         return out
 
     # ---------------------------------------------------------------- fundamental
-    def fundamental(self, snap: FundamentalSnapshot, bars: PriceBars) -> list[CriterionResult]:
+    def record(self, bars: PriceBars, ctx: ScanContext) -> dict[str, float | None]:
+        return {}
+
+    def fundamental(self, data: FundamentalData, bars: PriceBars) -> list[CriterionResult]:
+        snap = data.statements()
         s, q = self._s, snap.quarters
         ocf, ni = metrics.ttm(q, "operating_cash_flow"), metrics.ttm(q, "net_income")
         fcf, rev = metrics.ttm(q, "free_cash_flow"), metrics.ttm(q, "revenue")

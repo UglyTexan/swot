@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, Protocol
 
 from scanlab.briefing import Briefing
-from scanlab.models import CriterionResult, FundamentalSnapshot, PriceBars
+from scanlab.fundamental_data import FundamentalData
+from scanlab.models import CriterionResult, PriceBars
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,13 @@ class Scan(Protocol):
 
     def technical(self, bars: PriceBars, ctx: ScanContext) -> list[CriterionResult]: ...
 
-    def fundamental(self, snap: FundamentalSnapshot, bars: PriceBars) -> list[CriterionResult]: ...
+    def fundamental(self, data: FundamentalData, bars: PriceBars) -> list[CriterionResult]:
+        """Return no criterion for a rule whose data is not available yet (e.g. pending history)."""
+        ...
+
+    def record(self, bars: PriceBars, ctx: ScanContext) -> dict[str, float | None]:
+        """Extra metrics logged for every symbol, never filtered on. Return {} if none."""
+        ...
 
     def suggest(self, briefing: Briefing) -> Suggestion: ...
 

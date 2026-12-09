@@ -12,11 +12,13 @@ import pandas as pd
 
 from scanlab import relative_strength
 from scanlab.models import ScreenResult
-from scanlab.ports import DataUnavailable, FundamentalsSource, PriceSource, SourceUnauthorized
+from scanlab.fundamental_data import FundamentalData
+from scanlab.ports import DataUnavailable, FundamentalsSource, PriceSource, RevisionSource, SourceUnauthorized
 from scanlab.scans.base import ListSpec, Scan, ScanContext
 
 log = logging.getLogger(__name__)
-RS_HISTORY = 253  # sessions for the 12-month RS rating
+RS_HISTORY = 253      # sessions for the 12-month RS rating
+FETCH_SESSIONS = 400  # fetched per symbol (weekly indicators need ~80 weeks); cached per day
 
 
 @dataclass
@@ -37,10 +39,12 @@ class RunOutput:
 
 class ScanRunner:
     def __init__(self, prices: PriceSource, fundamentals: FundamentalsSource,
+                 revisions: RevisionSource | None = None,
                  benchmarks: Sequence[str] = ("SPY", "QQQ"), max_workers: int = 8,
                  progress_every: int = 250) -> None:
         self._prices = prices
         self._fundamentals = fundamentals
+        self._revisions = revisions
         self._benchmarks = tuple(benchmarks)
         self._workers = max_workers
         self._progress_every = progress_every
@@ -55,7 +59,7 @@ class ScanRunner:
     def run(self, scan: Scan, symbols: Sequence[str], full_report: bool = False) -> RunOutput:
         ctx, as_of = self.context()
         lists = scan.lists()
-        sessions = max(scan.bars_required, RS_HISTORY)
+        sessions = max(scan.bars_required, RS_HISTORY, FETCH_SESSIONS)
         done, lock = [0], threading.Lock()
         scores: dict[str, float | None] = {}
 
@@ -68,10 +72,12 @@ class ScanRunner:
                     result.recorded.update(relative_strength.excess_returns(
                         bars.close, ctx.benchmark_returns, relative_strength.RECORDED_WINDOWS))
                 scores[symbol] = relative_strength.performance_score(bars.close)
+                result.recorded.update(scan.record(bars, ctx))
                 result.add(scan.technical(bars, ctx))
                 if full_report or any(result.passes(spec.technical) for spec in lists.values()):
                     if any(spec.fundamental for spec in lists.values()):
-                        result.add(scan.fundamental(self._fundamentals.fundamentals(symbol), bars))
+                        data = FundamentalData(symbol, self._fundamentals, self._revisions)
+                        result.add(scan.fundamental(data, bars))
             except SourceUnauthorized:
                 raise
             except (DataUnavailable, ValueError) as exc:

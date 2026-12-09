@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from scanlab.scans.antifragile.scan import AntifragileScan
 from scanlab.scans.base import Scan
+from scanlab.scans.pocket_pivot.scan import PocketPivotScan
 
 REGISTRY: dict[str, type[Scan]] = {
     AntifragileScan.name: AntifragileScan,
+    PocketPivotScan.name: PocketPivotScan,
 }
 
 

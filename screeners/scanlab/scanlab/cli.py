@@ -4,6 +4,7 @@
   python -m scanlab approve  --scan antifragile --suggested | --set key=value ...
   python -m scanlab run      --scan antifragile        run with APPROVED settings, save run
   python -m scanlab evaluate --scan antifragile        forward returns + filter attribution
+  python -m scanlab estimates --refresh                 save consensus snapshots (revision history)
 """
 
 from __future__ import annotations
@@ -20,8 +21,9 @@ import pandas as pd
 from scanlab import evaluate as ev
 from scanlab.briefing import BriefingBuilder
 from scanlab.data.cache import CachedFundamentalsSource, CachedPriceSource
-from scanlab.data.fmp import (FmpClient, FmpFundamentalsSource, FmpMarketSnapshotSource, FmpPriceSource,
-                              FmpUniverseSource)
+from scanlab.data.fmp import (FmpClient, FmpEstimatesSource, FmpFundamentalsSource, FmpMarketSnapshotSource,
+                              FmpPriceSource, FmpUniverseSource)
+from scanlab.estimates import EstimateHistory
 from scanlab.history import RunStore, SettingsStore
 from scanlab.runner import ScanRunner
 from scanlab.scans import get_scan
@@ -30,6 +32,8 @@ from scanlab.scans.base import settings_from_dict, settings_to_dict
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache"
 FUNDAMENTALS_CACHE = ROOT / "cache" / "fundamentals.json.gz"
+ESTIMATES_HISTORY = ROOT / "cache" / "estimates_history.json.gz"
+DEFAULT_UNIVERSE_CAP = 1_000_000_000.0
 
 
 class App:
@@ -40,6 +44,7 @@ class App:
         self.prices = CachedPriceSource(FmpPriceSource(self.client), CACHE / "prices")
         self.fundamentals = CachedFundamentalsSource(FmpFundamentalsSource(self.client), FUNDAMENTALS_CACHE)
         self.market = FmpMarketSnapshotSource(self.client)
+        self.estimates = EstimateHistory(FmpEstimatesSource(self.client), ESTIMATES_HISTORY)
         self.settings = SettingsStore(ROOT / "settings")
         self.runs = RunStore(ROOT / "runs")
         self.workers = workers
@@ -104,9 +109,10 @@ def cmd_run(app: App, args) -> int:
         print(f"NOTE: briefing suggests different settings ({sug.rationale}). Running with APPROVED settings.")
 
     print(f"\nScreening {len(symbols)} symbols...")
-    runner = ScanRunner(app.prices, app.fundamentals, max_workers=app.workers)
+    runner = ScanRunner(app.prices, app.fundamentals, revisions=app.estimates, max_workers=app.workers)
     out = runner.run(scan, symbols, full_report=args.full_report)
     app.fundamentals.save()
+    app.estimates.save()
 
     if out.as_of != briefing.as_of:
         print(f"WARNING: price data as_of {out.as_of} differs from briefing {briefing.as_of}")
@@ -118,22 +124,23 @@ def cmd_run(app: App, args) -> int:
     if args.out:
         frame.to_csv(args.out, index=False)
 
-    _print_lists(out, frame)
+    _print_lists(out, frame, app.estimates.history_days())
     print(f"\nAPI calls: {app.client.calls}  (fundamentals cache hits {app.fundamentals.hits}, "
           f"fetched {app.fundamentals.misses})")
     return 0
 
 
-def _print_lists(out, frame: pd.DataFrame) -> None:
-    show = ["symbol", "close", "rs_rating", "rs_10d_vs_SPY", "rs_20d_vs_SPY", "proximity_52w_high",
-            "ocf_to_ni_ttm", "fcf_yield_ttm", "fcf_margin_yoy_delta", "debt_to_equity", "interest_coverage_ttm"]
+def _print_lists(out, frame: pd.DataFrame, estimate_history_days: int) -> None:
+    base = ["symbol", "close", "rs_rating", "rs_10d_vs_SPY", "rs_20d_vs_SPY", "days_since_pocket_pivot"]
     errors = int(frame["error"].notna().sum())
     print(f"\n{len(frame)} screened, {errors} skipped for missing data")
     for name, spec in out.lists.items():
         members = frame[frame[f"in_list_{name}"]]
-        print(f"\nLIST {name} - {spec.description}: {len(members)} names")
+        pending = [n for n in spec.fundamental if f"{n}_ok" not in frame or frame[f"{n}_ok"].isna().all()]
+        note = f"  [PENDING: {', '.join(pending)} need more estimate history ({estimate_history_days}d held)]" if pending else ""
+        print(f"\nLIST {name} - {spec.description}: {len(members)} names{note}")
         if len(members):
-            cols = [c for c in show if c in members]
+            cols = [c for c in base + list(spec.all) if c in members]
             print(members[cols].sort_values("rs_rating", ascending=False).round(3).to_string(index=False))
 
 
@@ -165,12 +172,23 @@ def cmd_evaluate(app: App, args) -> int:
     return 0
 
 
+def cmd_estimates(app: App, args) -> int:
+    symbols = app.universe(DEFAULT_UNIVERSE_CAP)
+    n = app.estimates.refresh_stale(symbols, workers=app.workers)
+    app.estimates.save()
+    print(f"Estimate snapshots: refreshed {n} stale of {len(symbols)} symbols "
+          f"({app.estimates.fetched} fetched). History held: {app.estimates.history_days()} days.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="scanlab")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--calls-per-minute", type=int, default=300, help="match your FMP plan")
     p.add_argument("--workers", type=int, default=8)
     sub = p.add_subparsers(dest="cmd", required=True)
+    est = sub.add_parser("estimates")
+    est.add_argument("--refresh", action="store_true", required=True, help="snapshot stale consensus estimates")
     for name in ("brief", "approve", "run", "evaluate"):
         sp = sub.add_parser(name)
         sp.add_argument("--scan", required=True)
@@ -187,7 +205,9 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     app = App(args.calls_per_minute, args.workers)
-    return {"brief": cmd_brief, "approve": cmd_approve, "run": cmd_run, "evaluate": cmd_evaluate}[args.cmd](app, args)
+    commands = {"brief": cmd_brief, "approve": cmd_approve, "run": cmd_run, "evaluate": cmd_evaluate,
+                "estimates": cmd_estimates}
+    return commands[args.cmd](app, args)
 
 
 if __name__ == "__main__":

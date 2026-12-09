@@ -78,7 +78,8 @@ def attribution(records: Sequence[RunRecord], fwd: pd.DataFrame, lists: dict[str
         for c in names:
             others = [f"{n}_ok" for n in names if n != c]
             pop = merged[merged[others].fillna(False).astype(bool).all(axis=1)] if others else merged
-            ok = pop[f"{c}_ok"].fillna(False).astype(bool)
+            pop = pop[pop[f"{c}_ok"].notna()]  # not evaluated (e.g. pending history) is not a fail
+            ok = pop[f"{c}_ok"].astype(bool)
             for h, grp in pop.groupby("horizon"):
                 p, f = grp.loc[ok.loc[grp.index], metric], grp.loc[~ok.loc[grp.index], metric]
                 out.append({"list": list_name, "criterion": c, "horizon": h,
