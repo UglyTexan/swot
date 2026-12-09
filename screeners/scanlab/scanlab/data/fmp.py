@@ -153,6 +153,18 @@ class FmpEstimatesSource:
         return EstimateSnapshot(symbol, today, periods)
 
 
+class FmpEarningsCalendarSource:
+    """Earnings report dates, one calendar day per call (a day stays far below FMP's 4000-row cap)."""
+
+    def __init__(self, client: FmpClient) -> None:
+        self._client = client
+
+    def reporting_on(self, day: date) -> set[str]:
+        d = day.isoformat()
+        rows = self._client.get("earnings-calendar", **{"from": d, "to": d}) or []
+        return {r["symbol"] for r in rows if r.get("symbol") and r.get("date") == d}
+
+
 class FmpUniverseSource:
     """US common stocks above a market-cap floor, via the company screener."""
 

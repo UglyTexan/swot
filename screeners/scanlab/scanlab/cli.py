@@ -21,8 +21,9 @@ import pandas as pd
 from scanlab import evaluate as ev
 from scanlab.briefing import BriefingBuilder
 from scanlab.data.cache import CachedFundamentalsSource, CachedPriceSource
-from scanlab.data.fmp import (FmpClient, FmpEstimatesSource, FmpFundamentalsSource, FmpMarketSnapshotSource,
+from scanlab.data.fmp import (FmpClient, FmpEarningsCalendarSource, FmpEstimatesSource, FmpFundamentalsSource, FmpMarketSnapshotSource,
                               FmpPriceSource, FmpUniverseSource)
+from scanlab.earnings import EarningsCalendar
 from scanlab.estimates import EstimateHistory
 from scanlab.history import RunStore, SettingsStore
 from scanlab.runner import ScanRunner
@@ -45,6 +46,7 @@ class App:
         self.fundamentals = CachedFundamentalsSource(FmpFundamentalsSource(self.client), FUNDAMENTALS_CACHE)
         self.market = FmpMarketSnapshotSource(self.client)
         self.estimates = EstimateHistory(FmpEstimatesSource(self.client), ESTIMATES_HISTORY)
+        self.earnings = EarningsCalendar(FmpEarningsCalendarSource(self.client), CACHE / "earnings")
         self.settings = SettingsStore(ROOT / "settings")
         self.runs = RunStore(ROOT / "runs")
         self.workers = workers
@@ -109,7 +111,8 @@ def cmd_run(app: App, args) -> int:
         print(f"NOTE: briefing suggests different settings ({sug.rationale}). Running with APPROVED settings.")
 
     print(f"\nScreening {len(symbols)} symbols...")
-    runner = ScanRunner(app.prices, app.fundamentals, revisions=app.estimates, max_workers=app.workers)
+    runner = ScanRunner(app.prices, app.fundamentals, revisions=app.estimates, earnings=app.earnings,
+                         max_workers=app.workers)
     out = runner.run(scan, symbols, full_report=args.full_report)
     app.fundamentals.save()
     app.estimates.save()

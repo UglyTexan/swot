@@ -85,13 +85,17 @@ class PocketPivotScan:
 
     # ------------------------------------------------------------------ record
     def record(self, bars: PriceBars, ctx: ScanContext) -> dict[str, float | None]:
-        """(#7) Sessions since the last pocket-pivot trigger, 0 = today. Logged, never filtered."""
+        """Logged, never filtered: (#7) sessions since the last pocket-pivot trigger (0 = today)
+        and 20-day average dollar volume (no liquidity floor in this scan, item 8)."""
+        f = bars.frame
+        adv = metrics.avg_dollar_volume(f["close"], f["volume"], 20) if len(bars) >= 20 else None
+        out: dict[str, float | None] = {"adv_usd_20d": adv}
         if len(bars) < self._s.ema_slow + self._s.downday_lookback + 1:
-            return {"days_since_pocket_pivot": None}
+            return out | {"days_since_pocket_pivot": None}
         trig = pocket_pivot_trigger(bars.frame, self._s).tail(self._s.pivot_record_lookback + 1)
         hits = (trig["up_close"] & trig["near_ema"] & trig["volume_ok"]).to_numpy()[::-1]
         idx = np.flatnonzero(hits)
-        return {"days_since_pocket_pivot": float(idx[0]) if len(idx) else None}
+        return out | {"days_since_pocket_pivot": float(idx[0]) if len(idx) else None}
 
     # --------------------------------------------------------------- technical
     def technical(self, bars: PriceBars, ctx: ScanContext) -> list[CriterionResult]:

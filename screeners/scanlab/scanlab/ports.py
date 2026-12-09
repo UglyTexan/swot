@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Protocol
 
 import pandas as pd
@@ -26,6 +27,12 @@ class EstimatesSource(Protocol):
 class RevisionSource(Protocol):
     def revision(self, symbol: str, days: int, fiscal_year: int) -> Revision | None:
         """None while history is too short or the period cannot be matched."""
+        ...
+
+
+class EarningsCalendarSource(Protocol):
+    def reporting_on(self, day: date) -> set[str]:
+        """Symbols with an earnings report dated `day` (past or scheduled)."""
         ...
 
 

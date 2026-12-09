@@ -38,6 +38,13 @@ For every stock, every run, whether or not a scan filters on it:
 - `rs_{5,10,20,50}d_vs_{SPY,QQQ}`: stock return minus benchmark return (0.03 = 3 points)
 - `rs_rating`: 1-99 percentile of weighted 12-month performance (40% last quarter, 20% each prior quarter)
 
+## Earnings timing (recorded on every scan)
+
+`days_since_earnings` and `days_to_earnings`: calendar days from the run's as-of date to the last
+and next report dates in FMP's earnings calendar (100 days each way, one call per day; past days
+cached in `.cache/earnings/`). A report dated on the as-of day counts as 0 days since. Recorded so
+results can be split into earnings-driven and non-earnings moves; never a filter.
+
 ## Scan #1: antifragile
 
 | | List A: in play (wide) | List B: as specified |
@@ -65,7 +72,8 @@ Built exactly as specified. Interpretations approved 2026-12-09 are numbered.
 Lists: **T** = the technical rules; **F** = T + revisions. F shows PENDING until 30 days of
 estimate history exist (#1a), around 2027-01-21. Universe as scan #1, no liquidity floor (#8).
 Recorded, never filtered: `days_since_pocket_pivot` (sessions since the last up-close + near-EMA +
-volume trigger, within 20 sessions; #7).
+volume trigger, within 20 sessions; #7) and `adv_usd_20d` (20-day average dollar volume, to judge
+tradability given no liquidity floor). Earnings timing is recorded too (see above).
 
 ### Estimate revision history
 

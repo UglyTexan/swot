@@ -12,6 +12,7 @@ import pandas as pd
 
 from scanlab import relative_strength
 from scanlab.models import ScreenResult
+from scanlab.earnings import EarningsCalendar
 from scanlab.fundamental_data import FundamentalData
 from scanlab.ports import DataUnavailable, FundamentalsSource, PriceSource, RevisionSource, SourceUnauthorized
 from scanlab.scans.base import ListSpec, Scan, ScanContext
@@ -40,11 +41,13 @@ class RunOutput:
 class ScanRunner:
     def __init__(self, prices: PriceSource, fundamentals: FundamentalsSource,
                  revisions: RevisionSource | None = None,
+                 earnings: EarningsCalendar | None = None,
                  benchmarks: Sequence[str] = ("SPY", "QQQ"), max_workers: int = 8,
                  progress_every: int = 250) -> None:
         self._prices = prices
         self._fundamentals = fundamentals
         self._revisions = revisions
+        self._earnings = earnings
         self._benchmarks = tuple(benchmarks)
         self._workers = max_workers
         self._progress_every = progress_every
@@ -58,6 +61,7 @@ class ScanRunner:
 
     def run(self, scan: Scan, symbols: Sequence[str], full_report: bool = False) -> RunOutput:
         ctx, as_of = self.context()
+        timing = self._earnings.timing(as_of) if self._earnings else None
         lists = scan.lists()
         sessions = max(scan.bars_required, RS_HISTORY, FETCH_SESSIONS)
         done, lock = [0], threading.Lock()
@@ -65,6 +69,8 @@ class ScanRunner:
 
         def screen_one(symbol: str) -> ScreenResult:
             result = ScreenResult(symbol)
+            if timing is not None:
+                result.recorded.update(timing.record(symbol))
             try:
                 bars = self._prices.daily_bars(symbol, sessions)
                 result.recorded["close"] = float(bars.close.iloc[-1])
