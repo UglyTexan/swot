@@ -21,7 +21,7 @@ import pandas as pd
 from scanlab import evaluate as ev
 from scanlab.briefing import BriefingBuilder
 from scanlab.data.cache import CachedFundamentalsSource, CachedPriceSource
-from scanlab.data.fmp import (FmpClient, FmpEarningsCalendarSource, FmpEstimatesSource, FmpFundamentalsSource, FmpMarketSnapshotSource,
+from scanlab.data.fmp import (FmpClient, FmpEarningsCalendarSource, FmpEarningsHistorySource, FmpEstimatesSource, FmpFundamentalsSource, FmpMarketSnapshotSource,
                               FmpPriceSource, FmpUniverseSource)
 from scanlab.earnings import EarningsCalendar
 from scanlab.estimates import EstimateHistory
@@ -112,6 +112,7 @@ def cmd_run(app: App, args) -> int:
 
     print(f"\nScreening {len(symbols)} symbols...")
     runner = ScanRunner(app.prices, app.fundamentals, revisions=app.estimates, earnings=app.earnings,
+                         earnings_history=FmpEarningsHistorySource(app.client),
                          max_workers=app.workers)
     out = runner.run(scan, symbols, full_report=args.full_report)
     app.fundamentals.save()

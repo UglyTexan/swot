@@ -1,0 +1,26 @@
+{
+  "values": {
+    "atr_length": 14,
+    "max_natr_pct": 2.2,
+    "hv_short": 6,
+    "hv_long": 100,
+    "max_hv_ratio": 0.55,
+    "narrow_range_n": 4,
+    "swing_lookback": 20,
+    "impulse_lookback": 40,
+    "min_retracement": 0.2,
+    "max_retracement": 0.45,
+    "min_roic": 0.15,
+    "max_tax_rate": 0.5,
+    "surprise_quarters": 4,
+    "fast_sma": 50,
+    "slow_sma": 200,
+    "sma_slope_lookback": 20,
+    "adv_window": 20,
+    "universe_min_market_cap": 1000000000.0
+  },
+  "approval": {
+    "source": "defaults (nothing approved yet)"
+  },
+  "api_calls": 292
+}

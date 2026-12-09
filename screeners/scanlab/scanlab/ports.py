@@ -7,7 +7,7 @@ from typing import Protocol
 
 import pandas as pd
 
-from scanlab.models import EstimateSnapshot, FundamentalSnapshot, PriceBars, Revision
+from scanlab.models import EarningsSurprise, EstimateSnapshot, FundamentalSnapshot, PriceBars, Revision
 
 
 class FundamentalsSource(Protocol):
@@ -27,6 +27,12 @@ class EstimatesSource(Protocol):
 class RevisionSource(Protocol):
     def revision(self, symbol: str, days: int, fiscal_year: int) -> Revision | None:
         """None while history is too short or the period cannot be matched."""
+        ...
+
+
+class EarningsHistorySource(Protocol):
+    def surprises(self, symbol: str) -> list[EarningsSurprise]:
+        """Reported quarters, most recent first."""
         ...
 
 

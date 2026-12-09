@@ -38,6 +38,8 @@ class CachedPriceSource:
 
 
 class CachedFundamentalsSource:
+    SCHEMA = 2  # 2 = adds pretax income, income tax, cash (ROIC inputs)
+
     def __init__(self, inner: FundamentalsSource, path: Path, ttl_days: int = 7) -> None:
         self._inner = inner
         self._path = path
@@ -50,13 +52,14 @@ class CachedFundamentalsSource:
     def fundamentals(self, symbol: str) -> FundamentalSnapshot:
         with self._lock:
             entry = self._store.get(symbol)
-        if entry and datetime.now() - datetime.fromisoformat(entry["fetched_at"]) < self._ttl:
+        if entry and entry.get("schema") == self.SCHEMA and datetime.now() - datetime.fromisoformat(entry["fetched_at"]) < self._ttl:
             self.hits += 1
             return _decode(entry["snapshot"])
         snap = self._inner.fundamentals(symbol)
         self.misses += 1
         with self._lock:
-            self._store[symbol] = {"fetched_at": datetime.now().isoformat(timespec="seconds"),
+            self._store[symbol] = {"schema": self.SCHEMA,
+                                   "fetched_at": datetime.now().isoformat(timespec="seconds"),
                                    "snapshot": dataclasses.asdict(snap)}
         return snap
 
@@ -76,5 +79,5 @@ def _decode(d: dict) -> FundamentalSnapshot:
     return FundamentalSnapshot(
         symbol=d["symbol"], quarters=tuple(Quarter(**q) for q in d["quarters"]),
         total_debt=d["total_debt"], total_equity=d["total_equity"], market_cap=d["market_cap"],
-        price_at_market_cap=d.get("price_at_market_cap", 0.0),
+        price_at_market_cap=d.get("price_at_market_cap", 0.0), cash=d.get("cash"),
     )

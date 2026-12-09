@@ -18,6 +18,8 @@ class Quarter:
     interest_expense: float   # positive number = cost
     operating_cash_flow: float
     free_cash_flow: float
+    pretax_income: float | None = None   # for the effective tax rate (ROIC); None = not captured
+    income_tax: float | None = None
 
 
 @dataclass(frozen=True)
@@ -28,12 +30,26 @@ class FundamentalSnapshot:
     total_equity: float
     market_cap: float
     price_at_market_cap: float = 0.0  # share price when market_cap was observed
+    cash: float | None = None         # cash and equivalents, latest balance sheet (ROIC)
 
     def market_cap_at(self, price: float) -> float:
         """Market cap re-based to `price`, so cached snapshots stay current."""
         if self.price_at_market_cap > 0 and price > 0:
             return self.market_cap * price / self.price_at_market_cap
         return self.market_cap
+
+
+@dataclass(frozen=True)
+class EarningsSurprise:
+    """One reported quarter: actual vs consensus EPS (estimate may be missing)."""
+
+    date: str
+    eps_actual: float
+    eps_estimate: float | None
+
+    @property
+    def beat(self) -> bool:
+        return self.eps_estimate is not None and self.eps_actual > self.eps_estimate
 
 
 @dataclass(frozen=True)

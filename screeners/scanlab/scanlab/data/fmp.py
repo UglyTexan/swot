@@ -10,7 +10,7 @@ from typing import Any
 import pandas as pd
 import requests
 
-from scanlab.models import EstimateSnapshot, FundamentalSnapshot, PriceBars, Quarter
+from scanlab.models import EarningsSurprise, EstimateSnapshot, FundamentalSnapshot, PriceBars, Quarter
 from scanlab.ports import DataUnavailable, SourceUnauthorized
 
 BASE_URL = "https://financialmodelingprep.com/stable"
@@ -120,6 +120,7 @@ class FmpFundamentalsSource:
             total_equity=_num(bs, "totalStockholdersEquity") or _num(bs, "totalEquity"),
             market_cap=_num(quote[0], "marketCap"),
             price_at_market_cap=_num(quote[0], "price"),
+            cash=_num(bs, "cashAndCashEquivalents"),
         )
 
     @staticmethod
@@ -135,6 +136,8 @@ class FmpFundamentalsSource:
             operating_cash_flow=ocf,
             # FMP reports capex as a negative number
             free_cash_flow=float(fcf) if fcf is not None else ocf + _num(cf, "capitalExpenditure"),
+            pretax_income=_opt(inc, "incomeBeforeTax"),
+            income_tax=_opt(inc, "incomeTaxExpense"),
         )
 
 
@@ -151,6 +154,20 @@ class FmpEstimatesSource:
         upcoming = sorted((r for r in rows if r.get("date", "") >= today), key=lambda r: r["date"])
         periods = {r["date"]: (_opt(r, "epsAvg"), _opt(r, "revenueAvg")) for r in upcoming[: self._years]}
         return EstimateSnapshot(symbol, today, periods)
+
+
+class FmpEarningsHistorySource:
+    """Reported quarters with actual and estimated EPS, most recent first."""
+
+    def __init__(self, client: FmpClient) -> None:
+        self._client = client
+
+    def surprises(self, symbol: str) -> list[EarningsSurprise]:
+        today = date.today().isoformat()
+        rows = self._client.get("earnings", symbol=symbol, limit=12) or []
+        reported = [r for r in rows if r.get("epsActual") is not None and r.get("date", "") <= today]
+        reported.sort(key=lambda r: r["date"], reverse=True)
+        return [EarningsSurprise(r["date"], float(r["epsActual"]), _opt(r, "epsEstimated")) for r in reported]
 
 
 class FmpEarningsCalendarSource:

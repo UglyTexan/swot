@@ -14,7 +14,7 @@ from scanlab import relative_strength
 from scanlab.models import ScreenResult
 from scanlab.earnings import EarningsCalendar
 from scanlab.fundamental_data import FundamentalData
-from scanlab.ports import DataUnavailable, FundamentalsSource, PriceSource, RevisionSource, SourceUnauthorized
+from scanlab.ports import DataUnavailable, EarningsHistorySource, FundamentalsSource, PriceSource, RevisionSource, SourceUnauthorized
 from scanlab.scans.base import ListSpec, Scan, ScanContext
 
 log = logging.getLogger(__name__)
@@ -42,12 +42,14 @@ class ScanRunner:
     def __init__(self, prices: PriceSource, fundamentals: FundamentalsSource,
                  revisions: RevisionSource | None = None,
                  earnings: EarningsCalendar | None = None,
+                 earnings_history: EarningsHistorySource | None = None,
                  benchmarks: Sequence[str] = ("SPY", "QQQ"), max_workers: int = 8,
                  progress_every: int = 250) -> None:
         self._prices = prices
         self._fundamentals = fundamentals
         self._revisions = revisions
         self._earnings = earnings
+        self._earnings_history = earnings_history
         self._benchmarks = tuple(benchmarks)
         self._workers = max_workers
         self._progress_every = progress_every
@@ -82,7 +84,8 @@ class ScanRunner:
                 result.add(scan.technical(bars, ctx))
                 if full_report or any(result.passes(spec.technical) for spec in lists.values()):
                     if any(spec.fundamental for spec in lists.values()):
-                        data = FundamentalData(symbol, self._fundamentals, self._revisions)
+                        data = FundamentalData(symbol, self._fundamentals, self._revisions,
+                                               self._earnings_history)
                         result.add(scan.fundamental(data, bars))
             except SourceUnauthorized:
                 raise

@@ -83,6 +83,25 @@ overwrites each report's estimate in place), so history is built here:
 7+ days old; symbols evaluated by a revision rule get a fresh snapshot that day. Stored in
 `cache/estimates_history.json.gz` (committed).
 
+## Scan #3: volatility_compression (Low-Beta Volatility Compression, HV6 / HV100)
+
+Built as written, with the 10 interpretations approved 2026-12-09. All rules use the latest
+completed session.
+
+| Rule | Implementation |
+|---|---|
+| NATR ceiling (#3) | Wilder ATR(14) / close x 100 < 2.2 |
+| Compression (#4) | HV6 / HV100 < 0.55; HV = sample stdev of daily log returns (annualisation cancels) |
+| ID / NR4 (#5) | inside day (high < prior high and low > prior low) OR NR4 (range strictly smallest of last 4) |
+| Retracement (#6) | swing high = highest high of the last 20 sessions, at least 1 session old; impulse low = lowest low in the 40 sessions before it; (swing high - close) / (swing high - impulse low) strictly between 20% and 45%. The spec's 60% clause is redundant under 45%; the exact fraction is recorded so the 45-60% band can be studied |
+| ROIC (#7) | TTM operating income x (1 - tax rate) / (total debt + equity - cash); tax rate = TTM tax / TTM pretax, clamped 0-50%; non-positive invested capital fails |
+| Surprise streak (#8) | each of the last 4 reported quarters: actual EPS strictly above estimate; a match or missing estimate fails |
+
+Lists (#1): **T** = technical rules; **F** = T + ROIC + streak (the scan as written). No trend filter
+is in the parameters (#2), so trend context is recorded instead: `pct_above_sma50/200`,
+`sma50_rising`, `sma200_rising`, plus `adv_usd_20d`, `inside_day`, `nr4`. Universe as scan #1, no
+liquidity floor (#9). Surprise history comes from FMP `earnings` (one call per technical passer).
+
 ## Other data sources
 
 London Strategic Edge (free key stored for `download.londonstrategicedge.com`, header `X-API-Key`,
