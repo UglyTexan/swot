@@ -1,0 +1,62 @@
+//@version=6
+// Anti-Fragile Cash Flow — Technical Resilience Gate
+// Use in TradingView Pine Screener: add to favorites, open Pine Screener,
+// pick this indicator, filter "AF Pass" == 1 on a daily timeframe watchlist
+// (e.g. the FMP fundamental-gate survivors exported from the Python screener).
+indicator("Anti-Fragile Technical Gate", shorttitle = "AF Gate", overlay = false)
+
+// ---------- Inputs ----------
+bench1      = input.symbol("AMEX:SPY", "Benchmark 1")
+bench2      = input.symbol("NASDAQ:QQQ", "Benchmark 2")
+requireAll  = input.bool(true, "Require ALL benchmarks negative (off = any)")
+useRegime   = input.bool(true, "Enforce negative-benchmark regime")
+win1        = input.int(10, "Return window 1", minval = 1)
+win2        = input.int(20, "Return window 2", minval = 1)
+fastLen     = input.int(50, "Fast SMA")
+slowLen     = input.int(200, "Slow SMA")
+slopeLb     = input.int(20, "SMA rising lookback")
+highLb      = input.int(252, "52w high lookback")
+minProx     = input.float(0.90, "Min proximity to 52w high", step = 0.01)
+advLen      = input.int(20, "ADV window")
+minAdvM     = input.float(25.0, "Min avg $ volume (millions)")
+
+// ---------- Helpers ----------
+ret(src, n) => src / src[n] - 1.0
+
+// Benchmark returns, no repainting on confirmed daily bars
+[b1r1, b1r2] = request.security(bench1, "D", [ret(close, win1), ret(close, win2)], lookahead = barmerge.lookahead_off)
+[b2r1, b2r2] = request.security(bench2, "D", [ret(close, win1), ret(close, win2)], lookahead = barmerge.lookahead_off)
+
+regimeNeg(a, b) => requireAll ? (a < 0 and b < 0) : (a < 0 or b < 0)
+regime1 = regimeNeg(b1r1, b2r1)
+regime2 = regimeNeg(b1r2, b2r2)
+
+// ---------- Stock metrics ----------
+r1        = ret(close, win1)
+r2        = ret(close, win2)
+smaFast   = ta.sma(close, fastLen)
+smaSlow   = ta.sma(close, slowLen)
+hi52      = ta.highest(high, highLb)
+proximity = close / hi52
+advUsd    = ta.sma(close * volume, advLen)
+
+// ---------- Criteria ----------
+divergence1 = r1 >= 0 and (not useRegime or regime1)
+divergence2 = r2 >= 0 and (not useRegime or regime2)
+fastOk      = close > smaFast and smaFast > smaFast[slopeLb]
+slowOk      = close > smaSlow and smaSlow > smaSlow[slopeLb]
+proxOk      = proximity >= minProx
+liqOk       = advUsd >= minAdvM * 1e6
+pass        = divergence1 and divergence2 and fastOk and slowOk and proxOk and liqOk
+
+// ---------- Outputs (each plot is a filterable Pine Screener column) ----------
+plot(pass ? 1 : 0, "AF Pass", color = pass ? color.green : color.gray, style = plot.style_columns)
+plot(r1 * 100, "Ret 1 %", display = display.data_window)
+plot(r2 * 100, "Ret 2 %", display = display.data_window)
+plot(b1r2 * 100, "Bench1 Ret 2 %", display = display.data_window)
+plot(b2r2 * 100, "Bench2 Ret 2 %", display = display.data_window)
+plot((close / smaFast - 1) * 100, "% vs Fast SMA", display = display.data_window)
+plot((close / smaSlow - 1) * 100, "% vs Slow SMA", display = display.data_window)
+plot(proximity * 100, "52w High Proximity %", display = display.data_window)
+plot(advUsd / 1e6, "ADV $M", display = display.data_window)
+plot(regime1 and regime2 ? 1 : 0, "Regime Active", display = display.data_window)
