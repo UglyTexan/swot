@@ -10,7 +10,7 @@ from typing import Any
 import pandas as pd
 import requests
 
-from scanlab.models import FundamentalSnapshot, PriceBars, Quarter
+from scanlab.models import EstimateSnapshot, FundamentalSnapshot, PriceBars, Quarter
 from scanlab.ports import DataUnavailable, SourceUnauthorized
 
 BASE_URL = "https://financialmodelingprep.com/stable"
@@ -138,6 +138,21 @@ class FmpFundamentalsSource:
         )
 
 
+class FmpEstimatesSource:
+    """Today's annual consensus (EPS, revenue) for the next fiscal years."""
+
+    def __init__(self, client: FmpClient, years_ahead: int = 3) -> None:
+        self._client = client
+        self._years = years_ahead
+
+    def consensus(self, symbol: str) -> EstimateSnapshot:
+        today = date.today().isoformat()
+        rows = self._client.get("analyst-estimates", symbol=symbol, period="annual", limit=10) or []
+        upcoming = sorted((r for r in rows if r.get("date", "") >= today), key=lambda r: r["date"])
+        periods = {r["date"]: (_opt(r, "epsAvg"), _opt(r, "revenueAvg")) for r in upcoming[: self._years]}
+        return EstimateSnapshot(symbol, today, periods)
+
+
 class FmpUniverseSource:
     """US common stocks above a market-cap floor, via the company screener."""
 
@@ -184,6 +199,11 @@ class FmpMarketSnapshotSource:
         rows = self._client.get("treasury-rates", **{"from": start.isoformat()})
         s = pd.Series({pd.Timestamp(r["date"]): float(r["year10"]) for r in rows if r.get("year10") is not None})
         return s.sort_index().tail(sessions)
+
+
+def _opt(row: dict, key: str) -> float | None:
+    value = row.get(key)
+    return float(value) if value is not None else None
 
 
 def _num(row: dict, key: str) -> float:

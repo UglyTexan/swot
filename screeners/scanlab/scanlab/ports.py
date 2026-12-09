@@ -6,7 +6,7 @@ from typing import Protocol
 
 import pandas as pd
 
-from scanlab.models import FundamentalSnapshot, PriceBars
+from scanlab.models import EstimateSnapshot, FundamentalSnapshot, PriceBars, Revision
 
 
 class FundamentalsSource(Protocol):
@@ -15,6 +15,18 @@ class FundamentalsSource(Protocol):
 
 class PriceSource(Protocol):
     def daily_bars(self, symbol: str, sessions: int) -> PriceBars: ...
+
+
+class EstimatesSource(Protocol):
+    """Today's consensus. Any vendor (FMP, others) can implement this."""
+
+    def consensus(self, symbol: str) -> EstimateSnapshot: ...
+
+
+class RevisionSource(Protocol):
+    def revision(self, symbol: str, days: int, fiscal_year: int) -> Revision | None:
+        """None while history is too short or the period cannot be matched."""
+        ...
 
 
 class UniverseSource(Protocol):

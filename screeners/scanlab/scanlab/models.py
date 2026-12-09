@@ -93,3 +93,44 @@ class ScreenResult:
             row[f"{c.name}_ok"] = c.passed
         row["error"] = self.error
         return row
+
+
+@dataclass(frozen=True)
+class EstimateSnapshot:
+    """Consensus estimates for upcoming fiscal years, as seen on one day."""
+
+    symbol: str
+    taken: str                                            # YYYY-MM-DD
+    periods: dict[str, tuple[float | None, float | None]]  # fiscal period end -> (EPS, revenue)
+
+    def fiscal_year(self, n: int) -> str | None:
+        """Period key of FY<n> (1 = current fiscal year: first period ending on/after `taken`)."""
+        upcoming = sorted(k for k in self.periods if k >= self.taken)
+        return upcoming[n - 1] if len(upcoming) >= n else None
+
+
+@dataclass(frozen=True)
+class Revision:
+    """Change in consensus for one fiscal period between two snapshots."""
+
+    period: str
+    then_taken: str
+    now_taken: str
+    eps_then: float | None
+    eps_now: float | None
+    revenue_then: float | None
+    revenue_now: float | None
+
+    @staticmethod
+    def _change(now: float | None, then: float | None) -> float | None:
+        if now is None or then is None or then == 0:
+            return None
+        return (now - then) / abs(then)
+
+    @property
+    def eps_change(self) -> float | None:
+        return self._change(self.eps_now, self.eps_then)
+
+    @property
+    def revenue_change(self) -> float | None:
+        return self._change(self.revenue_now, self.revenue_then)
