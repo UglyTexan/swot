@@ -10,7 +10,7 @@ from antifragile import metrics
 from antifragile.config import Thresholds
 from antifragile.gates import FundamentalGate, MarketRegime, TechnicalGate
 from antifragile.models import ScreenResult
-from antifragile.ports import DataUnavailable, FundamentalsSource, PriceSource
+from antifragile.ports import DataUnavailable, FundamentalsSource, PriceSource, SourceUnauthorized
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +54,8 @@ class AntiFragileScreener:
                 result.criteria += technical.evaluate(self._prices.daily_bars(symbol, self._t.bars_required))
                 if result.passed or full_report:
                     result.criteria += fundamental.evaluate(self._fundamentals.fundamentals(symbol))
+            except SourceUnauthorized:
+                raise
             except (DataUnavailable, ValueError) as exc:
                 result.error = str(exc)
             except Exception as exc:  # one bad ticker must not kill the scan

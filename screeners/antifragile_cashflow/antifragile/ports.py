@@ -21,3 +21,7 @@ class UniverseSource(Protocol):
 
 class DataUnavailable(Exception):
     """Raised by adapters when a symbol lacks the data needed to evaluate it."""
+
+
+class SourceUnauthorized(Exception):
+    """Credentials rejected. Fatal for the whole scan, never swallowed per symbol."""

@@ -12,7 +12,7 @@ import requests
 
 from antifragile.config import Thresholds
 from antifragile.models import FundamentalSnapshot, PriceBars, Quarter
-from antifragile.ports import DataUnavailable
+from antifragile.ports import DataUnavailable, SourceUnauthorized
 
 BASE_URL = "https://financialmodelingprep.com/stable"
 
@@ -20,10 +20,14 @@ BASE_URL = "https://financialmodelingprep.com/stable"
 class FmpClient:
     """Thin HTTP client: auth, rate limit, retry on 429/5xx."""
 
-    def __init__(self, api_key: str, calls_per_minute: int = 300, timeout: float = 20.0,
-                 max_retries: int = 4, session: requests.Session | None = None) -> None:
-        if not api_key:
-            raise ValueError("FMP API key is required (set FMP_API_KEY)")
+    def __init__(self, api_key: str = "proxy-injected", calls_per_minute: int = 300,
+                 timeout: float = 20.0, max_retries: int = 4,
+                 session: requests.Session | None = None) -> None:
+        """
+        The key travels in the `apikey` header. In the cloud environment the network
+        proxy overwrites that header with the stored FMP credential, so the default
+        placeholder is correct there; locally, pass a real key or set FMP_API_KEY.
+        """
         self._key = api_key
         self._interval = 60.0 / calls_per_minute
         self._timeout = timeout
@@ -33,13 +37,16 @@ class FmpClient:
         self._next_slot = 0.0
 
     def get(self, endpoint: str, **params: Any) -> Any:
-        params["apikey"] = self._key
+        headers = {"apikey": self._key}
         for attempt in range(self._retries + 1):
             self._throttle()
-            resp = self._session.get(f"{BASE_URL}/{endpoint}", params=params, timeout=self._timeout)
+            resp = self._session.get(f"{BASE_URL}/{endpoint}", params=params, headers=headers,
+                                     timeout=self._timeout)
             if resp.status_code == 429 or resp.status_code >= 500:
                 time.sleep(2 ** attempt)
                 continue
+            if resp.status_code in (401, 403):
+                raise SourceUnauthorized(f"FMP rejected the API key ({resp.status_code}): {resp.text[:200]}")
             resp.raise_for_status()
             payload = resp.json()
             if isinstance(payload, dict) and "Error Message" in payload:

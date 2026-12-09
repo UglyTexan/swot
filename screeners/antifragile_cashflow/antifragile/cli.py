@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
 
     thresholds = Thresholds(universe_min_market_cap=args.min_market_cap,
                             require_all_benchmarks_negative=not args.any_benchmark)
-    client = FmpClient(os.environ.get("FMP_API_KEY", ""), calls_per_minute=args.calls_per_minute)
+    client = FmpClient(os.environ.get("FMP_API_KEY", "proxy-injected"), calls_per_minute=args.calls_per_minute)
     screener = AntiFragileScreener(FmpPriceSource(client), FmpFundamentalsSource(client),
                                    thresholds, max_workers=args.workers)
 

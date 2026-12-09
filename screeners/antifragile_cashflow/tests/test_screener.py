@@ -28,3 +28,16 @@ def test_full_report_fetches_all_fundamentals():
     screener, funds = build()
     screener.run(["GOOD", "WEAK"], screener.market_regime(), full_report=True)
     assert sorted(funds.calls) == ["GOOD", "WEAK"]
+
+
+def test_auth_failure_aborts_scan():
+    import pytest
+    from antifragile.ports import SourceUnauthorized
+
+    class DeniedPrices:
+        def daily_bars(self, symbol, sessions):
+            raise SourceUnauthorized("bad key")
+
+    screener = AntiFragileScreener(DeniedPrices(), FakeFundamentals({}), max_workers=1)
+    with pytest.raises(SourceUnauthorized):
+        screener.run(["AAA"], None)

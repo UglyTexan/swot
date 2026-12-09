@@ -22,7 +22,8 @@ All thresholds live in `antifragile/config.py` (`Thresholds`).
 
 ```bash
 pip install -r requirements.txt
-export FMP_API_KEY=...            # FMP Starter plan or above (needs quarterly statements)
+# Cloud session (swot environment): the proxy injects the stored FMP key, nothing to export.
+# Local machine: export FMP_API_KEY=<your key>
 python -m antifragile.cli                       # full US universe, market cap ≥ $1B
 python -m antifragile.cli --symbols MSFT GOOGL META
 python -m antifragile.cli --ignore-regime       # find candidates even in an up-tape
@@ -30,10 +31,6 @@ python -m antifragile.cli --full-report --out all.csv
 ```
 
 Flow: check the SPY/QQQ regime, then run the technical gate (1 API call per ticker), then the fundamental gate (4 calls) **only for technical survivors**. The CSV holds every metric and a pass/fail flag for each criterion.
-
-## TradingView
-
-`pine/antifragile_technical_gate.pine` (Pine v6, compiler-validated) implements the technical gate. Add it in Pine Editor, open **Pine Screener**, pick the indicator, filter `AF Pass = 1` on the daily timeframe. Best used on a watchlist of fundamental-gate survivors.
 
 ## Architecture
 
